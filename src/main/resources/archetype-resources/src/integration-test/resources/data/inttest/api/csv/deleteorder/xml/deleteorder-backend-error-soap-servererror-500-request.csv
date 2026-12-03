@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-soap-servererror-500-request.xml","xml","0ac73dc6-12bd-44b5-9d62-1f5f1946e97a","PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8T3JkZXI+CiAgICA8aWQ+OTwvaWQ+CiAgICA8c2FsZXNDaGFubmVsPk9OTElORTwvc2FsZXNDaGFubmVsPgo8L09yZGVyPgo="

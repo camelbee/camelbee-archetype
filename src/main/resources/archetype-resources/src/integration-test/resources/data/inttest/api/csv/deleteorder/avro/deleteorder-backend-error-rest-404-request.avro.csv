@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-rest-404-request.avro.json","avro","6911185b-f4f0-4435-b3e2-0720fc148b63","eyJpZCI6eyJzdHJpbmciOiI2In0sInNhbGVzQ2hhbm5lbCI6eyJzdHJpbmciOiJPTkxJTkUifSwic3RhdHVzIjpudWxsLCJvcmRlckRhdGUiOm51bGwsImxhc3RVcGRhdGVUaW1lc3RhbXAiOm51bGwsIml0ZW1zIjpudWxsfQ=="

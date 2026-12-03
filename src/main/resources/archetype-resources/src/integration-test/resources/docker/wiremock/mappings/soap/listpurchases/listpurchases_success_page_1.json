@@ -1,0 +1,31 @@
+{
+  "priority": 3,
+  "request": {
+    "method": "POST",
+    "url": "/purchase-service-soap",
+    "headers": {
+      "Content-Type": {
+        "contains": "text/xml"
+      },
+      "SOAPAction": {
+        "contains": "ListPurchases"
+      }
+    },
+    "bodyPatterns": [
+      {
+        "matchesXPath": "//ns2:ListPurchases[salesChannel='ONLINE' and page='1' and pageSize='5']",
+        "xPathNamespaces": {
+          "ns2": "http://www.camelbee.io/purchases/"
+        }
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/xml; charset=utf-8",
+      "Content-Encoding": "identity"
+    },
+    "bodyFileName": "soap/listpurchases/listpurchases-success-page-1-response.xml"
+  }
+}

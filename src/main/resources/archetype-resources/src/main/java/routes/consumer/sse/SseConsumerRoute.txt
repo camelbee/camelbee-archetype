@@ -1,0 +1,86 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "SSE")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+package ${package}.routes.consumer.sse;
+
+import org.apache.camel.builder.RouteBuilder;
+import ${package}.exception.GenericExceptionHandler;
+
+#if( $framework.equals("SPRINGBOOT"))
+  import org.springframework.stereotype.Component;
+#elseif( $framework.equals("QUARKUS"))
+  import jakarta.enterprise.context.ApplicationScoped;
+#end
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+/**
+ * Kafka Listener Route.
+ *
+ * @author camelbee
+ */
+#if( $framework.equals("SPRINGBOOT"))
+  @Component
+#elseif( $framework.equals("QUARKUS"))
+  @ApplicationScoped
+#end
+@RequiredArgsConstructor
+@Slf4j
+public class SseConsumerRoute extends RouteBuilder {
+
+  final GenericExceptionHandler genericExceptionHandler;
+
+  @Override
+  public void configure() throws Exception {
+
+    errorHandler(genericExceptionHandler.appErrorHandler());
+
+    from(
+        "direct:sseConsumer")
+            .routeId("sseConsumerRoute")
+#if($interfaceOperations.contains("LSO"))
+        .when(simple("${symbol_dollar}{body[event_type]} == 'LISTORDERS'")
+                .to("direct:centralListOrders")
+#end
+#if($interfaceOperations.contains("CRO"))
+        .when(simple("${symbol_dollar}{body[event_type]} == 'CREATEORDER'")
+            #if( $framework.equals("SPRINGBOOT")).unmarshal().json(JsonLibrary.Jackson, Order.class)#elseif( $framework.equals("QUARKUS")).unmarshal(orderFormat)#end
+            .to("direct:centralCreateOrder")
+#end
+#if($interfaceOperations.contains("CRB"))
+        .when(simple("${symbol_dollar}{body[event_type]} == 'CREATEORDERBATCH'")
+            #if( $framework.equals("SPRINGBOOT")).unmarshal().json(JsonLibrary.Jackson, Order[].class)#elseif( $framework.equals("QUARKUS")).unmarshal(ordersFormat)#end
+            .to("direct:centralCreateOrdersBatch")
+#end
+#if($interfaceOperations.contains("GEO"))
+        .when(simple("${symbol_dollar}{body[event_type]} == 'GETORDER'")
+            #if( $framework.equals("SPRINGBOOT")).unmarshal().json(JsonLibrary.Jackson, Order.class)#elseif( $framework.equals("QUARKUS")).unmarshal(orderFormat)#end
+            .setHeader("orderId",simple("${symbol_dollar}{body.getOrderId())"))
+            .to("direct:centralGetOrder")
+#end
+#if($interfaceOperations.contains("REO"))
+        .when(simple("${symbol_dollar}{body[event_type]} == 'REPLACEORDER'")
+            #if( $framework.equals("SPRINGBOOT")).unmarshal().json(JsonLibrary.Jackson, Order.class)#elseif( $framework.equals("QUARKUS")).unmarshal(orderFormat)#end
+            .setHeader("orderId",simple("${symbol_dollar}{body.getOrderId())"))
+            .to("direct:centralReplaceOrder")
+#end
+#if($interfaceOperations.contains("UPO"))
+        .when(simple("${symbol_dollar}{body[event_type]} == 'UPDATEORDER'")
+            #if( $framework.equals("SPRINGBOOT")).unmarshal().json(JsonLibrary.Jackson, Order.class)#elseif( $framework.equals("QUARKUS")).unmarshal(orderFormat)#end
+            .setHeader("orderId",simple("${symbol_dollar}{body.getOrderId())"))
+            .to("direct:centralUpdateOrder")
+#end
+#if($interfaceOperations.contains("DEO"))
+          .when(simple("${symbol_dollar}{body[event_type]} == 'DELETEORDER'")
+        #if( $framework.equals("SPRINGBOOT")).unmarshal().json(JsonLibrary.Jackson, Order.class)#elseif( $framework.equals("QUARKUS")).unmarshal(orderFormat)#end
+        .setHeader("orderId",simple("${symbol_dollar}{body.getOrderId())"))
+        .to("direct:centralDeleteOrder")
+#end
+        .otherwise()
+        .throwException( new RuntimeException());
+
+  }
+}

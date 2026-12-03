@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archetype-descriptor
+        xsi:schemaLocation="https://maven.apache.org/plugins/maven-archetype-plugin/archetype-descriptor/1.1.0 http://maven.apache.org/xsd/archetype-descriptor-1.1.0.xsd"
+        name="camelbee"
+        xmlns="https://maven.apache.org/plugins/maven-archetype-plugin/archetype-descriptor/1.1.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <requiredProperties>
+        <requiredProperty key="archetypeGroupId">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="archetypeArtifactId">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="archetypeVersion">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="serviceName">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="package">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="interfaces">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="interfacesDetails">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="interfacesOperations">
+            <defaultValue>${operations}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="backends">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="backendsDetails">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="backendsOperations">
+            <defaultValue>${operations}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="serviceName">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <requiredProperty key="framework">
+            <defaultValue>${artifactId}</defaultValue>
+        </requiredProperty>
+        <!--
+            Which AI-assistant integration files to include in the generated project.
+            Default "all" ships files for every supported tool (Claude Code, Cursor, Codex,
+            OpenCode, GitHub Copilot). Pass a comma-separated subset to filter, or "none"
+            to omit AI files entirely.
+            Accepted values: all | none | any comma-separated subset of:
+              claude, cursor, codex, opencode, copilot
+            Examples:
+              -DaiTools=all               (default — ship every AI tool integration)
+              -DaiTools=claude,cursor     (Claude Code + Cursor only)
+              -DaiTools=none              (no AI files at all)
+        -->
+        <requiredProperty key="aiTools">
+            <defaultValue>all</defaultValue>
+        </requiredProperty>
+        <!--
+            Which CI/CD pipeline definitions to include in the generated project.
+            Every generated pipeline runs the same five stages against the profiles the
+            camelbee parent pom already provides:
+              build              -> ./mvnw clean package -DskipTests
+              unit-test          -> ./mvnw test
+              quality            -> ./mvnw verify -Pquality -DskipTests   (checkstyle, PMD, SpotBugs)
+              integration-test   -> ./mvnw jacoco:prepare-agent failsafe:integration-test failsafe:verify
+              black-box-test     -> ./mvnw package -DskipTests && ./mvnw verify -Pblack-box-test
+            Default "none" generates no pipeline files at all. Pass "all" for every
+            provider, or a comma-separated subset.
+            Accepted values: none | all | any comma-separated subset of:
+              github, gitlab, jenkins, azure
+            Generated files:
+              github  -> .github/workflows/build.yml
+              gitlab  -> .gitlab-ci.yml
+              jenkins -> Jenkinsfile
+              azure   -> azure-pipelines.yml
+            Examples:
+              -Dpipelines=none            (default — no CI/CD files)
+              -Dpipelines=github          (GitHub Actions only)
+              -Dpipelines=github,gitlab   (GitHub Actions + GitLab CI)
+              -Dpipelines=all             (all four providers)
+            NOTE: the integration-test and black-box-test stages need a real Docker
+            daemon (TestContainers). GitHub and Azure hosted runners provide one;
+            the generated GitLab stages default to `when: manual` because shared
+            docker:dind runners cannot host the compose-based TestContainers setup.
+        -->
+        <requiredProperty key="pipelines">
+            <defaultValue>none</defaultValue>
+        </requiredProperty>
+        <!--
+            Which deployment manifests to include in the generated project.
+            Default "none" generates nothing. "kubernetes" (or "all") generates a k8s/
+            directory with Deployment, Service, ConfigMap and Secret — plain YAML, no
+            Helm and no Kustomize.
+            Accepted values: none | all | kubernetes
+            Examples:
+              -Ddeployment=none         (default — no deployment manifests)
+              -Ddeployment=kubernetes   (k8s/ with Deployment, Service, ConfigMap, Secret)
+            What is generated is deliberately narrow: framework-correct health probes
+            (Spring Boot /health vs Quarkus /health/live), interface-conditional ports
+            (8199 gRPC, 8299 WebSocket, 8399 MCP), and the complete set of environment
+            variables this service reads. Ingress, HPA, NetworkPolicy and ServiceMonitor
+            are NOT generated — those are cluster-specific.
+            The ConfigMap values are placeholders, not the black-box test values, and
+            every credential lives in the Secret as an empty key for a secret manager
+            to fill.
+        -->
+        <requiredProperty key="deployment">
+            <defaultValue>none</defaultValue>
+        </requiredProperty>
+    </requiredProperties>
+    <fileSets>
+        <fileSet encoding="UTF-8">
+            <directory>.mvn/wrapper</directory>
+        </fileSet>
+        <fileSet filtered="true" packaged="true" encoding="UTF-8">
+            <directory>src/main/java</directory>
+            <includes>
+                <include>**/*.java</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>src/main/docker</directory>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>src/main/resources</directory>
+            <includes>
+                <include>**/*.wsdl</include>
+                <include>**/*.xsd</include>
+                <include>**/*.txt</include>
+                <include>**/*.properties</include>
+                <include>**/*.jks</include>
+                <include>**/*.json</include>
+                <include>**/*.yaml</include>
+                <include>**/*.yml</include>
+                <include>**/*.sql</include>
+                <include>**/*.xml</include>
+                <include>**/*.csv</include>
+                <include>**/*.proto</include>
+                <include>**/*.avsc</include>
+                <include>**/*.xjb</include>
+                <include>**/*.graphqls</include>
+                <include>**/*.md</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" packaged="true" encoding="UTF-8">
+            <directory>src/test/java</directory>
+            <includes>
+                <include>**/*.java</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>src/test/resources</directory>
+            <includes>
+                <include>**/*.wsdl</include>
+                <include>**/*.xsd</include>
+                <include>**/*.txt</include>
+                <include>**/*.properties</include>
+                <include>**/*.jks</include>
+                <include>**/*.json</include>
+                <include>**/*.yaml</include>
+                <include>**/*.sql</include>
+                <include>**/*.xml</include>
+                <include>**/*.csv</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" packaged="true" encoding="UTF-8">
+            <directory>src/integration-test/java</directory>
+            <includes>
+                <include>**/*.java</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" packaged="true" encoding="UTF-8">
+            <directory>src/black-box-test/java</directory>
+            <includes>
+                <include>**/*.java</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>src/black-box-test/resources</directory>
+            <includes>
+                <include>**/*.yml</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory></directory>
+            <includes>
+                <include>**/*.</include>
+                <include>README.md</include>
+                <include>README-quarkus.md</include>
+                <include>CHANGELOG.md</include>
+                <include>CLAUDE.md</include>
+                <include>AGENTS.md</include>
+                <include>.mcp.json</include>
+                <include>Dockerfile</include>
+                <include>Dockerfile-quarkus</include>
+                <include>pom.xml</include>
+                <include>pom-quarkus.xml</include>
+                <include>docker-compose.yml</include>
+                <include>docker-compose-native.yml</include>
+                <include>lombok.config</include>
+                <include>.gitignore</include>
+                <include>Jenkinsfile</include>
+                <include>.gitlab-ci.yml</include>
+                <include>azure-pipelines.yml</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="false" encoding="UTF-8">
+            <directory></directory>
+            <includes>
+                <include>mvnw</include>
+                <include>mvnw.cmd</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>reports</directory>
+            <includes>
+                <include>**/*.txt</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>.mvn/wrapper</directory>
+            <includes>
+                <include>**/*.java</include>
+                <include>**/*.properties</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>repository/io/camelbee</directory>
+            <includes>
+                <include>**/*.xml</include>
+                <include>**/*.properties</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>config/gitlab-ci</directory>
+            <includes>
+                <include>**/*.xml</include>
+            </includes>
+        </fileSet>
+        <fileSet encoding="UTF-8">
+            <directory>config/gitlab-ci</directory>
+            <includes>
+                <include>**/*.config</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>config</directory>
+            <includes>
+                <include>**/*.xml</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>src/integration-test/resources</directory>
+            <includes>
+                <include>**/*.yml</include>
+                <include>**/Dockerfile*</include>
+                <include>**/*.json</include>
+                <include>**/*.xml</include>
+                <include>**/*.sql</include>
+                <include>**/*.csv</include>
+                <include>**/*.properties</include>
+                <include>**/purchase-service.proto</include>
+                <include>**/*.conf</include>
+                <include>**/*.js</include>
+                <include>**/*.cql</include>
+                <include>**/*.sh</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="false">
+            <directory>src/integration-test/resources</directory>
+            <includes>
+                <include>**/*.avro</include>
+                <include>**/*.pb</include>
+                <include>**/*.jar</include>
+            </includes>
+            <excludes>
+                <exclude>**/purchase-service.proto</exclude>
+            </excludes>
+        </fileSet>
+        <fileSet encoding="UTF-8">
+            <directory>docs/uml</directory>
+            <includes>
+                <include>**/*.puml</include>
+            </includes>
+        </fileSet>
+        <fileSet encoding="UTF-8">
+            <directory>.mvn/wrapper</directory>
+            <includes>
+                <include>**/*.jar</include>
+            </includes>
+        </fileSet>
+        <fileSet encoding="UTF-8">
+            <directory>repository/io/camelbee</directory>
+            <includes>
+                <include>**/*.sha1</include>
+                <include>**/*.lastUpdated</include>
+                <include>**/*.repositories</include>
+                <include>**/*.jar</include>
+                <include>**/*.pom</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>config</directory>
+            <includes>
+                <include>**/*.yml</include>
+                <include>**/*.yaml</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>docs/postman</directory>
+            <includes>
+                <include>**/*.json</include>
+            </includes>
+        </fileSet>
+      <fileSet filtered="true" encoding="UTF-8">
+        <directory>docs/k6</directory>
+        <includes>
+          <include>**/*.*</include>
+        </includes>
+      </fileSet>
+        <fileSet encoding="UTF-8">
+            <directory>.settings</directory>
+            <includes>
+                <include>**/*.prefs</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>.claude</directory>
+            <includes>
+                <include>**/*.md</include>
+            </includes>
+        </fileSet>
+        <fileSet encoding="UTF-8">
+            <directory>.claude</directory>
+            <includes>
+                <include>**/*.json</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>.cursor</directory>
+            <includes>
+                <include>**/*.json</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>k8s</directory>
+            <includes>
+                <include>**/*.yaml</include>
+            </includes>
+        </fileSet>
+        <fileSet filtered="true" encoding="UTF-8">
+            <directory>.github</directory>
+            <includes>
+                <include>**/*.md</include>
+                <include>**/*.yml</include>
+            </includes>
+        </fileSet>
+    </fileSets>
+</archetype-descriptor>

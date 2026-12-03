@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OrderEvent>
+    <eventType>GETORDER</eventType>
+    <transactionId>8a5bafb2-f590-429c-afaa-c772d413e377</transactionId>
+    <requestId>37d6d23e-6302-4359-8859-f856ba6efde4</requestId>
+    <timestamp>2026-03-16T08:57:43.034862</timestamp>
+    <salesChannel>ONLINE</salesChannel>
+    <id>111</id>
+</OrderEvent>

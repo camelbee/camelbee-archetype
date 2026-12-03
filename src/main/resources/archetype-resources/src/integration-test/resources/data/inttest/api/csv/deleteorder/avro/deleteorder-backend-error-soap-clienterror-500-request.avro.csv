@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-soap-clienterror-500-request.avro.json","avro","b7945002-b869-499d-a83a-b98943492fba","eyJpZCI6eyJzdHJpbmciOiI4In0sInNhbGVzQ2hhbm5lbCI6eyJzdHJpbmciOiJPTkxJTkUifSwic3RhdHVzIjpudWxsLCJvcmRlckRhdGUiOm51bGwsImxhc3RVcGRhdGVUaW1lc3RhbXAiOm51bGwsIml0ZW1zIjpudWxsfQ=="

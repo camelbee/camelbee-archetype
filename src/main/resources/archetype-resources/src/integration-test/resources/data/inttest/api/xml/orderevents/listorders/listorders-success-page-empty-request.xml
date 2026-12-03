@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OrderEvent>
+    <eventType>LISTORDERS</eventType>
+    <transactionId>a0edb753-be1f-4e19-96c3-bbd9832d6adc</transactionId>
+    <requestId>57fa546e-8e37-4602-b9c8-84c35bcacbcf</requestId>
+    <timestamp>2026-03-16T08:57:43.065521</timestamp>
+    <salesChannel>WHOLESALE</salesChannel>
+    <page>1</page>
+    <pageSize>5</pageSize>
+</OrderEvent>

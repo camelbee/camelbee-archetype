@@ -1,0 +1,12 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:ListOrders>
+        
+    <page>1</page>
+    <pageSize>5</pageSize>
+    <cursor></cursor>
+
+      </ord:ListOrders>
+   </soapenv:Body>
+</soapenv:Envelope>

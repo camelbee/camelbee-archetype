@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package ${package}.model.infra.proto;
+
+option java_multiple_files = true;
+option java_outer_classname = "PurchaseOuterClass";
+
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+
+message Purchases {
+  repeated Purchase purchase = 1;
+}
+
+message Purchase {
+  string id = 1;
+  string salesChannel = 2;
+  string status = 3;
+  google.type.Date purchaseDate = 4;
+  google.protobuf.Timestamp lastUpdateTimestamp = 5;
+  repeated PurchaseItem items = 6;
+
+  enum Status {
+    PENDING = 0;
+    CONFIRMED = 1;
+    PROCESSING = 2;
+    SHIPPED = 3;
+    DELIVERED = 4;
+    COMPLETED = 5;
+    CANCELED = 6;
+    RETURNED = 7;
+    FAILED = 8;
+    ON_HOLD = 9;
+  }
+}
+
+message PurchaseItem{
+  string id = 1;
+  string productId = 2;
+  string productName = 3;
+  int32 quantity = 4;
+  double price = 5;
+}
+
+message Error {
+  string code = 1;
+  string message = 2;
+}

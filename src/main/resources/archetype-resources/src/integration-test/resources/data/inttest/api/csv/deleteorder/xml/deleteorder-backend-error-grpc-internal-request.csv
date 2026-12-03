@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-grpc-internal-request.xml","xml","e9551486-1abf-416c-8c58-f3b83ec688f2","PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8T3JkZXI+CiAgICA8aWQ+NzwvaWQ+CiAgICA8c2FsZXNDaGFubmVsPk9OTElORTwvc2FsZXNDaGFubmVsPgo8L09yZGVyPgo="

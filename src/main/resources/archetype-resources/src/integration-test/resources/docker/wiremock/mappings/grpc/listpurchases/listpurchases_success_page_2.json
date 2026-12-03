@@ -1,0 +1,18 @@
+{
+  "priority": 5,
+  "request" : {
+    "urlPath" : "/${package}.purchase.grpc.PurchaseService/ListPurchases",
+    "method" : "POST",
+    "bodyPatterns": [{
+      "equalToJson": "{\"page\": 2, \"pageSize\": 5, \"salesChannel\": \"ONLINE\" }",
+      "ignoreExtraElements": true
+    }]
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "grpc/listpurchases/listpurchases-success-page-2-response.pb.json",
+    "headers": {
+      "grpc-status-name": "OK"
+    }
+  }
+}

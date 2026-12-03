@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+createorder,,,"createorder-backend-error-grpc-invalidargument-request.avro","avro","0491b5b2-fe13-456d-9b24-c3f64559910a","AgACDE9OTElORQIOUEVORElORwAAAgQCAAIINDAtNAIWUHJvZHVjdDQwLTQCAgJmZmZmZmYkQAIAAgg0MC0zAhZQcm9kdWN0NDAtMwIEApqZmZmZmS5AAA=="

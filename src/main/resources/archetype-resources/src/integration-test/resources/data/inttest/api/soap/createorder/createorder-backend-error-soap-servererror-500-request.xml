@@ -1,0 +1,30 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:CreateOrder>
+        
+    <Order>
+        <id></id>
+        <salesChannel>ONLINE</salesChannel>
+        <status>PENDING</status>
+        <items>
+            <item>
+                <id></id>
+                <productId>80-4</productId>
+                <productName>Product80-4</productName>
+                <quantity>1</quantity>
+                <price>10.2</price>
+            </item>
+            <item>
+                <id></id>
+                <productId>80-3</productId>
+                <productName>Product80-3</productName>
+                <quantity>2</quantity>
+                <price>15.3</price>
+            </item>
+        </items>
+    </Order>
+
+      </ord:CreateOrder>
+   </soapenv:Body>
+</soapenv:Envelope>

@@ -1,0 +1,29 @@
+## Computes boolean flags from the $aiTools archetype property so templates can
+## conditionally render AI-assistant content. Parsed once at the top of any
+## template that needs these flags. Keep this file tiny — it should never grow
+## beyond per-tool boolean derivation.
+##
+## $aiTools is a lowercased comma-separated list — one of:
+##   all | none | claude | cursor | codex | opencode | copilot (or combinations)
+##
+## After parsing this helper, templates can use:
+##   $showAnyAI           — any AI file at all (false only when aiTools=none)
+##   $showClaude          — Claude Code files
+##   $showCursor          — Cursor files
+##   $showOpencode        — OpenCode files
+##   $showCodex           — Codex CLI files (AGENTS.md only)
+##   $showCopilot         — GitHub Copilot files
+##   $showSlashCommands   — slash command UX surface (claude || opencode || cursor)
+##   $showPathScopedRules — path-scoped rules UX surface (claude || cursor)
+##   $showSubagents       — Claude-specific subagents
+#set($__aiTools = $aiTools.toLowerCase())
+#set($__all = $__aiTools.contains("all"))
+#set($showAnyAI    = !$__aiTools.equals("none"))
+#set($showClaude   = ($__all || $__aiTools.contains("claude")))
+#set($showCursor   = ($__all || $__aiTools.contains("cursor")))
+#set($showOpencode = ($__all || $__aiTools.contains("opencode")))
+#set($showCodex    = ($__all || $__aiTools.contains("codex")))
+#set($showCopilot  = ($__all || $__aiTools.contains("copilot")))
+#set($showSlashCommands   = ($showClaude || $showOpencode || $showCursor))
+#set($showPathScopedRules = ($showClaude || $showCursor))
+#set($showSubagents       = $showClaude)

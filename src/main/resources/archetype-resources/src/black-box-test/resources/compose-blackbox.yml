@@ -1,0 +1,364 @@
+#parse("/__ftp_flags_helper.vm")
+#parse("/__docker_compose_helper.vm")
+#if($hasAnyTestContainerDockerService)
+# Include the backend services
+include:
+  - path: ../../integration-test/resources/compose-backends.yml
+#end
+
+services:
+  # ... dockerized microservice
+  ${artifactId}:
+    build:
+      context: ../../..
+#if( $framework.contains("QUARKUS"))
+      dockerfile: src/main/docker/Dockerfile.jvm
+#else
+      dockerfile: src/main/docker/Dockerfile.jvm
+#end
+    image: camelbee/${artifactId}
+    ports:
+      - 8080:8080
+#if( $interfaces.contains("GRPC"))
+      - 8199:8199
+#end
+#if( $framework.contains("SPRINGBOOT") && $interfaces.contains("WEBSOCKET"))
+      - 8299:8299
+#end
+#if($interfaces.contains("FILE") || $backends.contains("FILE"))
+    user: "${symbol_dollar}{BBTEST_UID:-1000}:${symbol_dollar}{BBTEST_GID:-1000}"
+    volumes:
+## Quarkus uses /deployments/ as working dir (UBI base image default, no WORKDIR in Dockerfile-quarkus.jvm)
+## SpringBoot uses /workspace/app/ as working dir (WORKDIR set in Dockerfile.jvm)
+## Camel file:// URIs are relative, so the mount target must match the JVM working directory.
+#if($interfaces.contains("FILE"))
+#if( $framework.contains("QUARKUS"))
+      - /tmp/camelbee/inputdir:/deployments/inputdir
+#else
+      - /tmp/camelbee/inputdir:/workspace/app/inputdir
+#end
+#end
+#if($backends.contains("FILE"))
+#if( $framework.contains("QUARKUS"))
+      - ./bbtest-file-output:/deployments/outputdir
+#else
+      - ./bbtest-file-output:/workspace/app/outputdir
+#end
+#end
+#end
+    restart: unless-stopped
+    environment:
+#if( $framework.contains("SPRINGBOOT"))
+      # Spring Profile
+      SPRING_PROFILES_ACTIVE: prod
+#end
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") ||  $interfaces.contains("JPA") || $backends.contains("JPA"))
+#if($interfacesDetails.contains("MARIADB") || $backendsDetails.contains("MARIADB"))
+      JDBC_MARIADB_URL: jdbc:mariadb://mariadb:3306/CAMELBEE_DATABASE
+#end
+#if($interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+      JDBC_ORACLE_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+#end
+#if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("POSTGRESQL"))
+      JDBC_POSTGRESQL_URL: jdbc:postgresql://postgresql:5432/CAMELBEE_DATABASE
+#end
+#if($interfacesDetails.contains("MYSQL") || $backendsDetails.contains("MYSQL"))
+      JDBC_MYSQL_URL: jdbc:mysql://mysql:3306/CAMELBEE_DATABASE
+#end
+#if($interfacesDetails.contains("MSSQL") || $backendsDetails.contains("MSSQL"))
+      JDBC_MSSQL_URL: jdbc:sqlserver://mssql:1433;databaseName=CAMELBEE_DATABASE;encrypt=false;ansiWarnings=true
+#end
+#if($interfacesDetails.contains("DB2") || $backendsDetails.contains("DB2"))
+      JDBC_DB2_URL: jdbc:db2://db2:50000/CAMELDB
+#end
+#end
+#if( $interfaces.contains("JMS") || $backends.contains("JMS"))
+      JMS_URL: tcp://artemis:61616
+#end
+#if( $interfaces.contains("AMQP") || $backends.contains("AMQP"))
+      AMQP_URL: amqp://qpid-broker:5672?amqp.saslMechanisms=PLAIN
+#end
+#if( $interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ"))
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+      MQTT_URL: tcp://mosquitto:1883
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB") || $interfaces.contains("AWSS3") || $backends.contains("AWSS3") || $backends.contains("AWSSNS"))
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY: test
+      AWS_SECRET_KEY: test
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS"))
+      AWS_SQS_ENDPOINT_URL: http://localstack:4566
+#end
+#if( $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+      AWS_DYNAMODB_ENDPOINT_URL: http://localstack:4566
+#end
+#if( $backends.contains("AWSSNS"))
+      AWS_SNS_ENDPOINT_URL: http://localstack:4566
+#end
+#if( $interfaces.contains("AWSS3") || $backends.contains("AWSS3"))
+      AWS_S3_ENDPOINT_URL: http://localstack:4566
+#end
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+      MONGODB_URI: mongodb://root:example@mongodb:27017/camelbee?authSource=admin
+      MONGODB_DATABASE: camelbee
+#end
+#if($hasFtpInterface || $hasFtpBackend)
+      FTP_HOST: ftp-server
+      FTP_PORT: 21
+      FTP_USERNAME: camelbee
+      FTP_PASSWORD: camelbee
+      # poll fast in bbtests — the default 5s poll (x readLock re-check) accumulates enough
+      # latency across test classes to overrun the Awaitility windows
+      FTP_POLL_PERIOD: 1000
+#end
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+      SFTP_HOST: sftp-server
+      SFTP_PORT: 22
+      SFTP_USERNAME: camelbee
+      SFTP_PASSWORD: camelbee
+      SFTP_POLL_PERIOD: 1000
+#end
+#if( $backends.contains("CACHE"))
+#if( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY"))
+      CACHE_REDIS_HOST: cache
+      CACHE_REDIS_PORT: 6379
+#elseif( $backendsDetails.contains("INFINISPAN"))
+      CACHE_INFINISPAN_HOSTS: cache:11222
+      CACHE_INFINISPAN_USERNAME: camelbee
+      CACHE_INFINISPAN_PASSWORD: camelbee
+#end
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT"))
+#if( $backendsDetails.contains("OPENAI"))
+      LANGCHAIN4JAGENT_OPENAI_BASE_URL: http://wiremock:8080/openai/v1
+#elseif( $backendsDetails.contains("ANTHROPIC"))
+      LANGCHAIN4JAGENT_ANTHROPIC_BASE_URL: http://wiremock:8080/anthropic/v1
+#elseif( $backendsDetails.contains("MISTRALAI"))
+      LANGCHAIN4JAGENT_MISTRALAI_BASE_URL: http://wiremock:8080/mistralai/v1
+#elseif( $backendsDetails.contains("OLLAMA"))
+      LANGCHAIN4JAGENT_OLLAMA_BASE_URL: http://ollama:11434
+#end
+#if( $backendsDetails.contains("MCP"))
+      LANGCHAIN4JAGENT_MCP_URL: http://mcp-server:3001/mcp
+#end
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING"))
+#if( $backendsDetails.contains("QDRANT"))
+      LANGCHAIN4JEMBEDDING_QDRANT_HOST: qdrant
+      LANGCHAIN4JEMBEDDING_QDRANT_PORT: 6334
+#elseif( $backendsDetails.contains("WEAVIATE"))
+      LANGCHAIN4JEMBEDDING_WEAVIATE_HOST: weaviate:8080
+#elseif( $backendsDetails.contains("PGVECTOR"))
+      LANGCHAIN4JEMBEDDING_PGVECTOR_HOST: pgvector
+      LANGCHAIN4JEMBEDDING_PGVECTOR_PORT: 5432
+#end
+#end
+#if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+      CASSANDRA_CONTACT_POINTS: cassandra
+      CASSANDRA_PORT: 9042
+      CASSANDRA_KEYSPACE: camelbee_database
+      CASSANDRA_LOCAL_DATACENTER: datacenter1
+      CASSANDRA_USERNAME: cassandra
+      CASSANDRA_PASSWORD: cassandra
+#end
+#if( $backends.contains("REST"))
+      BACKEND_REST_URL: http://wiremock:8080
+#end
+#if( $backends.contains("SOAP"))
+      BACKEND_SOAP_URL: http://wiremock:8080
+#end
+#if( $interfaces.contains("SOAP"))
+      ORDER_SOAP_URL: /order-soap-service/v1
+#end
+#if( $backends.contains("GRPC"))
+      BACKEND_GRPC_URL: wiremock:8080
+#end
+#if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
+      CAMELBEE_SECURITY_JWT_ISSUER: http://localhost:8085/realms/camelbee
+      CAMELBEE_SECURITY_JWKS_URL: http://keycloak:8080/realms/camelbee/protocol/openid-connect/certs
+#end
+
+#if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
+      # Kafka
+      KAFKA_URL: broker:29092
+#if( $interfacesDetails.contains("SCHEMAREGISTRY") || $backendsDetails.contains("SCHEMAREGISTRY"))
+      KAFKA_SCHEMA_REGISTRY_URL: http://schema-registry:8080/apis/registry/v2
+#end
+#end
+#if( $framework.contains("SPRINGBOOT"))
+      JAVA_OPTS: >
+        -XshowSettings:vm
+        -XX:MetaspaceSize=512m
+        -XX:MaxMetaspaceSize=1024m
+        -XX:InitialRAMPercentage=70
+        -XX:MaxRAMPercentage=70
+        -XX:MinRAMPercentage=70
+        -XX:+UseG1GC
+        -XX:MaxGCPauseMillis=200
+        -XX:+UseStringDeduplication
+        -Dcamel.threads.virtual.enabled=true
+#end
+#if( $framework.contains("QUARKUS"))
+      JAVA_OPTS: >
+        -XshowSettings:vm
+        -XX:MetaspaceSize=512m
+        -XX:MaxMetaspaceSize=1024m
+        -XX:InitialRAMPercentage=70
+        -XX:MaxRAMPercentage=70
+        -XX:MinRAMPercentage=70
+        -XX:+UseG1GC
+        -XX:MaxGCPauseMillis=200
+        -XX:+UseStringDeduplication
+        -Dcamel.threads.virtual.enabled=true
+        -Dquarkus.http.host=0.0.0.0
+        -Djava.util.logging.manager=org.jboss.logmanager.LogManager
+#end
+#if($hasAnyTestContainerDockerService)
+    depends_on:
+#if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
+      keycloak:
+        condition: service_started
+#end
+#if( $backends.contains("REST") || $backends.contains("SOAP") || $backends.contains("GRPC") || ($backends.contains("LANGCHAIN4JAGENT") && ($backendsDetails.contains("OPENAI") || $backendsDetails.contains("ANTHROPIC") || $backendsDetails.contains("MISTRALAI"))))
+      wiremock:
+        condition: service_started
+#end
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") ||  $interfaces.contains("JPA") || $backends.contains("JPA"))
+#if($interfacesDetails.contains("MARIADB") || $backendsDetails.contains("MARIADB"))
+      mariadb:
+        condition: service_healthy
+      flyway-mariadb:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+      oracle:
+        condition: service_healthy
+      flyway-oracle:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("POSTGRESQL"))
+      postgresql:
+        condition: service_healthy
+      flyway-postgresql:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("MYSQL") || $backendsDetails.contains("MYSQL"))
+      mysql:
+        condition: service_healthy
+      flyway-mysql:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("MSSQL") || $backendsDetails.contains("MSSQL"))
+      mssql:
+        condition: service_healthy
+      flyway-mssql:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("DB2") || $backendsDetails.contains("DB2"))
+      db2:
+        condition: service_healthy
+      flyway-db2:
+        condition: service_completed_successfully
+#end
+#end
+#if( $interfaces.contains("JMS") || $backends.contains("JMS"))
+      artemis:
+        condition: service_started
+#end
+#if( $interfaces.contains("AMQP") || $backends.contains("AMQP"))
+      qpid-broker:
+        condition: service_started
+#end
+#if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
+      broker:
+        condition: service_healthy
+#if( $interfacesDetails.contains("SCHEMAREGISTRY") || $backendsDetails.contains("SCHEMAREGISTRY"))
+      schema-registry:
+        condition: service_healthy
+#end
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+      mosquitto:
+        condition: service_started
+#end
+#if( $interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ"))
+      rabbitmq:
+        condition: service_started
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB") || $interfaces.contains("AWSS3") || $backends.contains("AWSS3") || $backends.contains("AWSSNS"))
+      localstack:
+        condition: service_healthy
+#end
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+      mongodb:
+        condition: service_started
+#end
+#if( $backends.contains("CACHE") && ( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY") || $backendsDetails.contains("INFINISPAN") ))
+      cache:
+        condition: service_started
+#end
+#if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+      cassandra-init:
+        condition: service_completed_successfully
+#end
+#if($hasFtpInterface || $hasFtpBackend)
+      ftp-server:
+        condition: service_healthy
+#end
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+      sftp-server:
+        condition: service_healthy
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("OLLAMA"))
+      ollama:
+        condition: service_healthy
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("MCP"))
+      mcp-server:
+        condition: service_healthy
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("QDRANT"))
+      qdrant-init:
+        condition: service_completed_successfully
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("WEAVIATE"))
+      weaviate:
+        condition: service_started
+      weaviate-init:
+        condition: service_completed_successfully
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("PGVECTOR"))
+      pgvector:
+        condition: service_healthy
+#end
+#end
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 4G
+    healthcheck:
+#if( $framework.contains("QUARKUS"))
+      # Use liveness endpoint: Camel readiness probes block the vert.x event loop
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+#else
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+#end
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+
+networks:
+  default:
+    name: camelbee_default_network
+    driver: bridge

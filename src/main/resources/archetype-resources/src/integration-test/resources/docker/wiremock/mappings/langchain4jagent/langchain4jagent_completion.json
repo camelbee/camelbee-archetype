@@ -1,0 +1,88 @@
+#if($backendsDetails.contains("OPENAI") || $backendsDetails.contains("ANTHROPIC") || $backendsDetails.contains("MISTRALAI"))
+{
+  "priority": 1,
+#if($backendsDetails.contains("MCP"))
+  "metadata": {
+    "comment": "Final reply of the stateless two-phase MCP tool loop (parallel-safe - batch flows run agent calls concurrently): the follow-up request the agent sends after executing the MCP tool carries the tool result, so it is matched on content instead of a WireMock scenario state machine. A passing test proves the whole MCP initialize/tools-list/tools-call loop actually ran."
+  },
+#else
+  "metadata": {
+    "comment": "Fixed completion for the LANGCHAIN4JAGENT backend - the agent's LLM provider base-url points at this WireMock service."
+  },
+#end
+  "request": {
+    "method": "POST",
+#if($backendsDetails.contains("OPENAI"))
+    "url": "/openai/v1/chat/completions"
+#elseif($backendsDetails.contains("ANTHROPIC"))
+    "url": "/anthropic/v1/messages"
+#elseif($backendsDetails.contains("MISTRALAI"))
+    "url": "/mistralai/v1/chat/completions"
+#end
+#if($backendsDetails.contains("MCP"))
+    ,
+    "bodyPatterns": [
+      {
+#if($backendsDetails.contains("ANTHROPIC"))
+        "matchesJsonPath": "$.messages[*].content[?(@.type == 'tool_result')]"
+#else
+        "matchesJsonPath": "$.messages[?(@.role == 'tool')]"
+#end
+      }
+    ]
+#end
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+#if($backendsDetails.contains("ANTHROPIC"))
+    "jsonBody": {
+      "id": "msg_camelbee_stub",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Order acknowledged."
+        }
+      ],
+      "model": "claude-haiku-4-5-20251001",
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 5
+      }
+    }
+#else
+    "jsonBody": {
+      "id": "chatcmpl-camelbee-stub",
+      "object": "chat.completion",
+      "created": 1700000000,
+#if($backendsDetails.contains("OPENAI"))
+      "model": "gpt-4o-mini",
+#else
+      "model": "mistral-small-latest",
+#end
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Order acknowledged."
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    }
+#end
+  }
+}
+#end

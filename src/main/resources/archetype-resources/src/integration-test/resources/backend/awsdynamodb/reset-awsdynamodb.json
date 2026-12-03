@@ -1,0 +1,172 @@
+{
+  "purchases": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0001-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0001-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0001-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0001-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0001-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0002-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0002-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0002-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0002-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0002-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0003-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0003-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0003-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0003-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0003-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0004-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0004-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0004-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0004-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0004-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000005",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0005-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0005-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0005-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0005-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0005-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000006",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0006-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0006-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0006-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0006-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0006-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000007",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0007-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0007-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0007-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0007-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0007-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000008",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0008-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0008-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0008-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0008-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0008-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000009",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-0009-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-0009-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-0009-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-0009-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-0009-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000010",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-000a-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-000a-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-000a-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-000a-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-000a-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000011",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-000b-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-000b-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-000b-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-000b-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-000b-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000012",
+      "salesChannel": "ONLINE",
+      "status": "Pending",
+      "purchaseDate": "2025-01-22",
+      "lastUpdateTimestamp": "2025-01-22T11:41:02",
+      "items": [
+        { "id": "00000000-0000-0000-000c-000000000001", "productId": "1001", "productName": "Product1001", "quantity": 1, "price": "10.20" },
+        { "id": "00000000-0000-0000-000c-000000000002", "productId": "1002", "productName": "Product1002", "quantity": 2, "price": "15.30" },
+        { "id": "00000000-0000-0000-000c-000000000003", "productId": "1003", "productName": "Product1003", "quantity": 3, "price": "20.40" },
+        { "id": "00000000-0000-0000-000c-000000000004", "productId": "1004", "productName": "Product1004", "quantity": 4, "price": "25.50" },
+        { "id": "00000000-0000-0000-000c-000000000005", "productId": "1005", "productName": "Product1005", "quantity": 5, "price": "30.60" }
+      ]
+    }
+  ]
+}

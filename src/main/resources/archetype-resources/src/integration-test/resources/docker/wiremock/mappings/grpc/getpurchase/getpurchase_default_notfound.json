@@ -1,0 +1,16 @@
+{
+  "priority": 10,
+  "request": {
+    "urlPath": "/${package}.purchase.grpc.PurchaseService/GetPurchase",
+    "method": "POST"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {},
+    "headers": {
+      "grpc-status": "5",
+      "grpc-status-name": "NOT_FOUND",
+      "grpc-message": "Purchase not found"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+FROM flyway/flyway:latest
+
+# Install necessary tools
+USER root
+RUN apt-get update && apt-get install -y wget
+
+# Download and install the IBM DB2 JDBC driver
+RUN wget https://repo1.maven.org/maven2/com/ibm/db2/jcc/11.5.8.0/jcc-11.5.8.0.jar -P /flyway/drivers/
+
+# Verify drivers are installed
+RUN ls -la /flyway/drivers/

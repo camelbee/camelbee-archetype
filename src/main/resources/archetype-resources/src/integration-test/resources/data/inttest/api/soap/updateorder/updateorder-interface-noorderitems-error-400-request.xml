@@ -1,0 +1,14 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:UpdateOrder>
+        
+    <Order>
+        <id>9</id>
+        <salesChannel>ONLINE</salesChannel>
+        <status>PENDING</status>
+    </Order>
+
+      </ord:UpdateOrder>
+   </soapenv:Body>
+</soapenv:Envelope>

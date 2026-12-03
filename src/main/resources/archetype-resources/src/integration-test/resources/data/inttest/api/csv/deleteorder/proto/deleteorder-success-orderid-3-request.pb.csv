@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-success-orderid-3-request.pb.json","proto","779d2950-7f02-440a-a4a3-b36b82ec6c29","ewogICJpZCI6ICIzIiwKICAic2FsZXNDaGFubmVsIjogIk9OTElORSIsCiAgInN0YXR1cyI6ICIiLAogICJpdGVtcyI6IFtdCn0="

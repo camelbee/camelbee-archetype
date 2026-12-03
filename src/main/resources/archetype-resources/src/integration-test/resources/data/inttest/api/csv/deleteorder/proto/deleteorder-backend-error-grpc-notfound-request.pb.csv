@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-grpc-notfound-request.pb.json","proto","55f47844-7038-4d22-8bd0-d270c1c0241f","ewogICJpZCI6ICI2IiwKICAic2FsZXNDaGFubmVsIjogIk9OTElORSIsCiAgInN0YXR1cyI6ICIiLAogICJpdGVtcyI6IFtdCn0="

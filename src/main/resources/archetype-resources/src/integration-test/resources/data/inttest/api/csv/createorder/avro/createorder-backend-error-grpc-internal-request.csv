@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+createorder,,,"createorder-backend-error-grpc-internal-request.avro","avro","e9551486-1abf-416c-8c58-f3b83ec688f2","AgACDE9OTElORQIOUEVORElORwAAAgQCAAIINjAtNAIWUHJvZHVjdDYwLTQCAgJmZmZmZmYkQAIAAgg2MC0zAhZQcm9kdWN0NjAtMwIEApqZmZmZmS5AAA=="

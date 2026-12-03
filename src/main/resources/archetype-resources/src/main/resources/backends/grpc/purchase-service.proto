@@ -1,0 +1,176 @@
+#parse("/__backend_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($backend = "GRPC")
+#set($backendDetails = "#getBackendDetails($backend)")
+#set($backendOperations = "#getBackendOperations($backend)")
+syntax = "proto3";
+
+package ${package}.purchase.grpc;
+
+option java_package = "${package}.purchase.grpc";
+option java_multiple_files = true;
+option java_outer_classname = "PurchaseServiceOuterClass";
+
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+import "google/protobuf/empty.proto";
+
+service PurchaseService {
+#if($backendOperations.contains("CRO"))
+  rpc CreatePurchase(CreatePurchaseRequest) returns (CreatePurchaseResponse);
+#end
+
+#if($backendOperations.contains("GEO"))
+  rpc GetPurchase(GetPurchaseRequest) returns (GetPurchaseResponse);
+#end
+
+#if($backendOperations.contains("LSO"))
+  rpc ListPurchases(ListPurchasesRequest) returns (ListPurchasesResponse);
+#end
+
+#if($backendOperations.contains("REO"))
+  rpc ReplacePurchase(ReplacePurchaseRequest) returns (ReplacePurchaseResponse);
+#end
+
+#if($backendOperations.contains("UPO"))
+  rpc UpdatePurchase(UpdatePurchaseRequest) returns (UpdatePurchaseResponse);
+#end
+
+#if($backendOperations.contains("DEO"))
+  rpc DeletePurchase(DeletePurchaseRequest) returns (google.protobuf.Empty);
+#end
+
+}
+
+// ==================== Core Domain Models ====================
+
+message Purchases {
+  repeated Purchase Purchase = 1;
+}
+
+message Purchase {
+  string id = 1;
+  string salesChannel = 2;
+  string status = 3;
+  google.type.Date purchaseDate = 4;
+  google.protobuf.Timestamp lastUpdateTimestamp = 5;
+  repeated PurchaseItem items = 6;
+
+  enum Status {
+    PENDING = 0;
+    CONFIRMED = 1;
+    PROCESSING = 2;
+    SHIPPED = 3;
+    DELIVERED = 4;
+    COMPLETED = 5;
+    CANCELED = 6;
+    RETURNED = 7;
+    FAILED = 8;
+    ON_HOLD = 9;
+  }
+}
+
+message PurchaseItem{
+  string id = 1;
+  string productId = 2;
+  string productName = 3;
+  int32 quantity = 4;
+  double price = 5;
+}
+
+// ==================== Request Messages ====================
+
+#if($backendOperations.contains("CRO"))
+message CreatePurchaseRequest {
+  string transactionId = 1;  // Required, UUID format
+  Purchase Purchase = 2;  // The Purchase to create (without ID)
+}
+#end
+
+
+#if($backendOperations.contains("GEO"))
+message GetPurchaseRequest {
+  string transactionId = 1;  // Required, UUID format
+  string id = 2;
+  string salesChannel = 3;
+}
+#end
+
+#if($backendOperations.contains("LSO"))
+message ListPurchasesRequest {
+  string transactionId = 1;
+
+  string salesChannel = 2;
+  int32 page = 3;
+  int32 pageSize = 4;
+  string statusFilter = 5;
+}
+#end
+
+#if($backendOperations.contains("REO"))
+message ReplacePurchaseRequest {
+  string transactionId = 1;
+  string id = 2;
+  Purchase Purchase = 3;
+}
+#end
+
+#if($backendOperations.contains("UPO"))
+message UpdatePurchaseRequest {
+  string transactionId = 1;
+  string id = 2;
+  Purchase Purchase = 3;
+}
+#end
+
+#if($backendOperations.contains("DEO"))
+message DeletePurchaseRequest {
+  string transactionId = 1;
+  string id = 2;
+  string salesChannel = 3;
+}
+#end
+
+// ==================== Response Messages ====================
+
+#if($backendOperations.contains("CRO"))
+message CreatePurchaseResponse {
+  string transactionId = 1;
+  Purchase Purchase = 2;
+}
+#end
+
+#if($backendOperations.contains("GEO"))
+message GetPurchaseResponse {
+  string transactionId = 1;
+  Purchase Purchase = 3;
+}
+#end
+
+#if($backendOperations.contains("LSO"))
+message ListPurchasesResponse {
+  string transactionId = 1;
+  int32 currentPage = 2;
+  int32 totalPages = 3;
+  int32 totalPurchases = 4;
+  int32 pageSize = 5;
+
+  repeated Purchase Purchases = 6;
+}
+#end
+
+#if($backendOperations.contains("REO"))
+message ReplacePurchaseResponse {
+  string transactionId = 1;
+  Purchase Purchase = 2;
+}
+#end
+
+#if($backendOperations.contains("UPO"))
+message UpdatePurchaseResponse {
+  string transactionId = 1;
+  Purchase Purchase = 2;
+}
+#end

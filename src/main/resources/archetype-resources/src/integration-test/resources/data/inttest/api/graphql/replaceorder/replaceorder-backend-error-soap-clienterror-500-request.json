@@ -1,0 +1,72 @@
+{
+  "variables" : {
+    "id" : "6",
+    "order" : {
+      "id" : "6",
+      "salesChannel" : "ONLINE",
+      "items" : [ {
+        "quantity" : 1,
+        "productId" : "7026",
+        "price" : 10.2,
+        "id" : "26",
+        "productName" : "Product7026"
+      }, {
+        "quantity" : 2,
+        "productId" : "7027",
+        "price" : 15.3,
+        "id" : "27",
+        "productName" : "Product7027"
+      }, {
+        "quantity" : 3,
+        "productId" : "7028",
+        "price" : 20.4,
+        "id" : "28",
+        "productName" : "Product7028"
+      }, {
+        "quantity" : 4,
+        "productId" : "7029",
+        "price" : 25.5,
+        "id" : "29",
+        "productName" : "Product7029"
+      }, {
+        "quantity" : 5,
+        "productId" : "7030",
+        "price" : 30.6,
+        "id" : "30",
+        "productName" : "Product7030"
+      }, {
+        "quantity" : 6,
+        "productId" : "7031",
+        "price" : 35.7,
+        "id" : "31",
+        "productName" : "Product7031"
+      }, {
+        "quantity" : 7,
+        "productId" : "7032",
+        "price" : 40.8,
+        "id" : "32",
+        "productName" : "Product7032"
+      }, {
+        "quantity" : 8,
+        "productId" : "7033",
+        "price" : 45.9,
+        "id" : "33",
+        "productName" : "Product7033"
+      }, {
+        "quantity" : 9,
+        "productId" : "7034",
+        "price" : 51.0,
+        "id" : "34",
+        "productName" : "Product7034"
+      }, {
+        "quantity" : 10,
+        "productId" : "7035",
+        "price" : 56.1,
+        "id" : "35",
+        "productName" : "Product7035"
+      } ],
+      "status" : "PENDING"
+    }
+  },
+  "query" : "mutation ReplaceOrder($id: String!, $order: OrderInput!) {\n  replaceOrder(id: $id, order: $order) {\n    id\n    salesChannel\n    status\n    orderDate\n    lastUpdateTimestamp\n    items {\n      id\n      productId\n      productName\n      quantity\n      price\n    }\n  }\n}"
+}

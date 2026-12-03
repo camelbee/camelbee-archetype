@@ -1,0 +1,38 @@
+# ClusterIP Service for ${artifactId}.
+#
+# Left as ClusterIP on purpose — expose it through whatever your cluster uses
+# (Ingress, Gateway API, OpenShift Route, a LoadBalancer Service, a mesh).
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ${artifactId}
+  labels:
+    app: ${artifactId}
+spec:
+  type: ClusterIP
+  selector:
+    app: ${artifactId}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+#if( $interfaces.contains("GRPC"))
+    - name: grpc
+      port: 8199
+      targetPort: grpc
+      protocol: TCP
+#end
+#if( $framework.contains("SPRINGBOOT") && $interfaces.contains("WEBSOCKET"))
+    - name: websocket
+      port: 8299
+      targetPort: websocket
+      protocol: TCP
+#end
+#if( $interfaces.contains("MCP"))
+    - name: mcp
+      port: 8399
+      targetPort: mcp
+      protocol: TCP
+#end

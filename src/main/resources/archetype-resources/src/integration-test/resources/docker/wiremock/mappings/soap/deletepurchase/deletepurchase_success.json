@@ -1,0 +1,23 @@
+{
+  "priority": 3,
+  "request": {
+    "method": "POST",
+    "url": "/purchase-service-soap",
+    "headers": {
+      "Content-Type": {
+        "contains": "text/xml"
+      },
+      "SOAPAction": {
+        "contains": "DeletePurchase"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/xml; charset=utf-8",
+      "Content-Encoding": "identity"
+    },
+    "bodyFileName": "soap/deletepurchase/deletepurchase-success-response.xml"
+  }
+}

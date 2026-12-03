@@ -1,0 +1,7 @@
+<Order>
+  <id>1</id>
+  <salesChannel>ONLINE</salesChannel>
+  <status>Pending</status>
+  <orderDate>2023-11-15</orderDate>
+  <lastUpdateTimestamp>2023-11-15T12:34:56</lastUpdateTimestamp>
+</Order>

@@ -1,0 +1,1168 @@
+#parse("/__ftp_flags_helper.vm")
+#parse("/__dbvendor_variables.vm")
+#parse("/__interface_details_operations.vm")
+#parse("/__backend_details_operations.vm")
+#set( ${symbol_dollar} = '$' )
+
+#
+# CamelBee Specific Configurations
+#
+camelbee:
+  # when enabled registers the CamelBee event notifier to the Camel context — required for tracer and logging to function
+  notifier-enabled: ${symbol_dollar}{CAMELBEE_NOTIFIER_ENABLED:true}
+  # when enabled configures stream caching, MDC logging and CamelBeeUnitOfWork for routes
+  route-configurer-enabled: ${symbol_dollar}{CAMELBEE_ROUTE_CONFIGURER_ENABLED:true}
+  # when enabled it allows the CamelBee UI to fetch the topology of the Camel Context (disable in production)
+  context-enabled: ${symbol_dollar}{CAMELBEE_CONTEXT_ENABLED:true}
+  # when enabled intercepts/traces request and responses of all camel components and caches messages (disable in production)
+  tracer-enabled: ${symbol_dollar}{CAMELBEE_TRACER_ENABLED:true}
+  # maximum time the tracer can remain idle before deactivation tracing of messages.
+  tracer-max-idle-time: ${symbol_dollar}{CAMELBEE_TRACER_MAX_IDLE_TIME:60000}
+  # maximum collected trace messages
+  tracer-max-messages-count: ${symbol_dollar}{CAMELBEE_TRACER_MAX_MESSAGES_COUNT:10000}
+  # when enabled it logs incoming and outgoing messages at external endpoint boundaries (interfaces and backends) with MDC correlation context — internal direct: routes are skipped; disable if you prefer your own logging
+  logging-enabled: ${symbol_dollar}{CAMELBEE_LOGGING_ENABLED:true}
+  # ═══════════════════════════════════════════════════════════════════
+  # CAMELBEE UI / REST API LOGIN
+  # ═══════════════════════════════════════════════════════════════════
+  # The debugger UI at /camelbee/index.html and the REST API under /camelbee
+  # require a login. The API is not read-only — a caller can switch tracing on and
+  # then read message bodies — so it is protected by default.
+  # when disabled the UI and its REST API are reachable by anything that can reach this port
+  auth-enabled: ${symbol_dollar}{CAMELBEE_AUTH_ENABLED:true}
+  # the login name — not a secret
+  username: ${symbol_dollar}{CAMELBEE_USERNAME:camelbee}
+  # THE PASSWORD IS DELIBERATELY NOT SET HERE. There is no default credential: a published
+  # one (camelbee/camelbee in a README) protects nobody while looking as though it does.
+  # With none configured, a password is GENERATED AT EVERY START and written to the log:
+  #
+  #   WARN  CamelBee UI is protected. Generated password for user 'camelbee': f1d4a6a2-…
+  #
+  # So you either read it out of the log. NOTE: on Quarkus the auth bean is created lazily,
+  # so nothing is logged until something touches a /camelbee endpoint — poke it first:
+  #   curl -s http://localhost:8080/camelbee/auth/status
+  #   docker compose logs ${artifactId} | grep "Generated password"
+  # or you pin your own — which is what you want for anything shared, and REQUIRED for a
+  # multi-replica deployment, where each replica would otherwise generate a different one:
+  #   export CAMELBEE_PASSWORD=…   (the env var is bound even with the line below commented)
+  # password: ${symbol_dollar}{CAMELBEE_PASSWORD:}
+  # idle window in ms — every request re-issues the token, so an active session never
+  # expires and an abandoned one does
+  session-timeout: ${symbol_dollar}{CAMELBEE_SESSION_TIMEOUT:120000}
+#if( $interfacesDetails.contains("OAUTH"))
+  # ═══════════════════════════════════════════════════════════════════
+  # OAUTH2 / JWT SECURITY CONFIGURATION
+  # ═══════════════════════════════════════════════════════════════════
+  security:
+    enabled: ${symbol_dollar}{CAMELBEE_SECURITY_ENABLED:true}
+    issuer: ${symbol_dollar}{CAMELBEE_SECURITY_JWT_ISSUER:http://localhost:8085/realms/camelbee}
+    audience: ${symbol_dollar}{CAMELBEE_SECURITY_AUDIENCE:camelbee-app}
+    jwks-url: ${symbol_dollar}{CAMELBEE_SECURITY_JWKS_URL:http://localhost:8085/realms/camelbee/protocol/openid-connect/certs}
+    jwks-cache-duration: ${symbol_dollar}{CAMELBEE_SECURITY_JWKS_CACHE_DURATION:300000}
+    role-claims:
+      - realm_access.roles
+      - resource_access.camelbee-app.roles
+    scope-claims:
+      - scope
+      - scp
+    clock-skew: ${symbol_dollar}{CAMELBEE_SECURITY_CLOCK_SKEW:30}
+#end
+#if( $interfaces.contains("GRPC"))
+  grpc-server:
+    port: ${symbol_dollar}{CAMELBEE_GRPC_SERVER_PORT:8199}
+#end
+
+#
+# Quarkus
+#
+quarkus:
+#if( $backends.contains("CACHE") && $backendsDetails.contains("INFINISPAN"))
+  # Connection settings for the Quarkus Infinispan client (camel-quarkus-infinispan
+  # uses this client's RemoteCacheManager bean — URI options on the camel endpoint
+  # are NOT honoured for connection). Caches are pre-created server-side via the
+  # mounted docker/infinispan/infinispan.xml, which declares a properties-realm
+  # security realm. Default credentials are camelbee/camelbee (override with the
+  # CACHE_INFINISPAN_USERNAME/_PASSWORD env vars in production).
+  infinispan-client:
+    hosts: ${symbol_dollar}{CACHE_INFINISPAN_HOSTS:localhost:11222}
+    username: ${symbol_dollar}{CACHE_INFINISPAN_USERNAME:camelbee}
+    password: ${symbol_dollar}{CACHE_INFINISPAN_PASSWORD:camelbee}
+    sasl-mechanism: DIGEST-SHA-512
+    client-intelligence: BASIC
+#end
+  native:
+    resources:
+      includes:
+#if( $interfaces.contains("REST"))
+        - "openapi/**"
+#end
+#if( $interfaces.contains("MCP"))
+        - "mcp/**"
+#end
+#if( $interfaces.contains("SOAP"))
+        - "wsdl/**"  # if you have GraphQL schemas
+#end
+#if( $interfaces.contains("GRAPHQL"))
+        - "graphql/**"  # if you have GraphQL schemas
+#end
+#if( $interfaces.contains("SQL"))
+        - "sql/**"  # if you have GraphQL schemas
+#end
+#if( $backends.contains("SQL"))
+        - "backends/sql/**"  # if you have GraphQL schemas
+#end
+#if( $interfaces.contains("JMS") || $backends.contains("JMS") || $interfaces.contains("SQL") || $backends.contains("SQL") || $interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+    additional-build-args:
+#if( $interfaces.contains("JMS") ||  $backends.contains("JMS"))
+      - --initialize-at-build-time=org.springframework.beans.BeanUtils
+      - -H:+ReportExceptionStackTraces
+#end
+#if( $interfaces.contains("SQL") || $backends.contains("SQL"))
+      # camel-sql's DefaultRowMapperFactory reaches Spring BeanPropertyRowMapper ->
+      # DefaultParameterNameDiscoverer, which references org.springframework.core.
+      # KotlinReflectionParameterNameDiscoverer. Quarkus deletes that Kotlin class for native, and
+      # GraalVM can't fold the build-time `if (KotlinDetector.isKotlinReflectPresent())` guard, so it
+      # reports the (runtime-unreachable) reference as "Unsupported type ... is reachable". The guard
+      # is false at runtime, so deferring the error to runtime is safe — the branch is never taken.
+      - --report-unsupported-elements-at-runtime
+#end
+#if( $interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+      # The Oracle JDBC driver's <clinit> -> registerMBeans() captures the platform MBeanServer into
+      # the image heap (GraalVM forbids it). Deferring the driver's class init to runtime fixes this —
+      # the MBean is then registered at app startup, where JMX is fine. NOTE: this works only when the
+      # Oracle datasource is reached via camel-sql (or Oracle is paired with JPA on a DIFFERENT vendor).
+      # If JPA/Hibernate runs against Oracle, its build-time dialect probe force-initializes the driver
+      # and this flag can't win — that service can't build native; build it in JVM mode instead.
+      - --initialize-at-run-time=oracle.jdbc.driver.OracleDriver
+#end
+#end
+  vertx:
+    event-loops-pool-size: 8  # Match CPU cores (M1 has 8 perf cores)
+    prefer-native-transport: true  # Use native Netty transport
+    worker-pool-size: 128  # For blocking operations
+#if( $interfaces.contains("WEBSOCKET"))
+  # WebSocket specific
+  websocket:
+    max-frame-size: 65536
+    per-message-deflate: false  # Disable compression for speed
+#end
+  # Register model classes for reflection
+  camel:
+    native:
+      reflection:
+        include-patterns: >
+#if( $interfaces.contains("SQL"))
+          ${package}.model.api.sql.*,
+#end
+#if( $interfacesDetails.contains("AVRO"))
+          ${package}.model.api.avro.*,
+#end
+#if( $interfacesDetails.contains("PROTO") || $interfacesDetails.contains("CSVP"))
+          ${package}.model.api.proto.*,
+#end
+#if( $interfacesDetails.contains("JSON"))
+          ${package}.model.api.json.*,
+#end
+#if( $interfacesDetails.contains("XML"))
+          ${package}.model.api.xml.*,
+#end
+#if( $interfaces.contains("SOAP"))
+          ${package}.model.api.soap.*,
+#end
+#if( $interfaces.contains("MCP"))
+          ${package}.model.api.mcp.*,
+#end
+#if( $interfaces.contains("GRPC"))
+          ${package}.order.grpc.*,
+#end
+#if( $backends.contains("SQL"))
+          ${package}.model.infra.sql.*,
+#end
+#if( $backendsDetails.contains("AVRO"))
+          ${package}.model.infra.avro.*,
+#end
+#if( $backendsDetails.contains("PROTO"))
+          ${package}.model.infra.proto.*,
+#end
+#if( $backendsDetails.contains("JSON"))
+          ${package}.model.infra.json.*,
+#end
+#if( $backendsDetails.contains("XML"))
+          ${package}.model.infra.xml.*,
+#end
+#if( $backendsDetails.contains("SOAP"))
+          ${package}.model.infra.soap.*,
+#end
+#if( $backends.contains("GRPC"))
+          ${package}.purchase.grpc.*,
+#end
+#if( $interfaces.contains("GRPC") || $interfacesDetails.contains("PROTO") || $interfacesDetails.contains("CSVP") || $backendsDetails.contains("PROTO") || $backends.contains("GRPC"))
+          com.google.type.*,
+          com.google.protobuf.*,
+#end
+  devservices:
+    enabled: false
+  banner:
+    enabled: false
+  http:
+    port: 8080
+    accept-backlog: 4096
+    io-threads: 8  # Match event-loops-pool-size
+    limits:
+      max-body-size: 10M
+      max-chunk-size: 8192
+      max-initial-line-length: 4096
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("OLLAMA"))
+## A request that waits on a local CPU-bound LLM (cold model load + generation, and 2+
+## calls when MCP tool-calling is active) keeps the HTTP connection idle for minutes —
+## a 30s idle-timeout makes Vert.x close it mid-inference (client sees NoHttpResponseException).
+    idle-timeout: 10M
+    read-timeout: 60s
+#else
+    idle-timeout: 30s
+    read-timeout: 60s
+#end
+    worker-threads: 200  # Worker Threads (request processing)
+  test:
+    continuous-testing: "disabled"
+  smallrye-health:
+    root-path: /health
+#if( $interfaces.contains("GRAPHQL"))
+  # GraphQL Configuration
+  smallrye-graphql:
+    show-runtime-exception-message: ${package}.exception.GraphQlErrorException
+    error-extension-fields: errorCode
+    ui:
+      enable: true
+      path: /q/graphql-ui
+    root-path: /graphql
+    cors:
+      enabled: true
+      origins: "*"
+      methods: GET,POST,OPTIONS
+      headers: "*"
+    schema:
+      include-scalars: true
+      include-directives: true
+      include-schema-definition: true
+      locations: "graphql/"
+      file-extensions: .graphqls,.gql
+    enable-introspection: true
+    log-payload: true
+    enable-metrics: true
+#end
+
+#if( $interfaces.contains("JMS") ||  $backends.contains("JMS") )
+  # Configures the Artemis properties.
+  artemis:
+    url: ${symbol_dollar}{JMS_URL:tcp://localhost:61616}
+    username: ${symbol_dollar}{JMS_USERNAME:artemis}
+    password: ${symbol_dollar}{JMS_PASSWORD:artemis}
+#end
+
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+  mongodb:
+    connection-string: ${symbol_dollar}{MONGODB_URI:mongodb://root:example@localhost:27017/camelbee?authSource=admin}
+#end
+
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") || $interfaces.contains("JPA") ||  $backends.contains("JPA"))
+  datasource:
+#if($defaultDatasourceVendor == "MARIADB")
+    # default datasource
+    db-kind: mariadb
+    username: ${symbol_dollar}{MARIADB_USERNAME:camelbee_user}
+    password: ${symbol_dollar}{MARIADB_PASSWORD:secret}
+    jdbc:
+      url: ${symbol_dollar}{JDBC_MARIADB_URL:jdbc:mariadb://localhost:3306/CAMELBEE_DATABASE}
+      # Core Agroal properties
+      min-size: 5
+      max-size: 25
+      initial-size: 5
+      acquisition-timeout: 5
+      background-validation-interval: 2M
+      idle-removal-interval: 5M
+      max-lifetime: 30M
+      # MariaDB specific properties
+      additional-jdbc-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+    health:
+      enabled: true
+#end
+#if($defaultDatasourceVendor == "ORACLE")
+    # default datasource
+    db-kind: oracle
+    username: ${symbol_dollar}{ORACLE_USERNAME:camelbee_user}
+    password: ${symbol_dollar}{ORACLE_PASSWORD:secret}
+    jdbc:
+      url: ${symbol_dollar}{JDBC_ORACLE_URL:jdbc:oracle:thin:@localhost:1521/FREEPDB1}
+      # Core Agroal properties
+      min-size: 5
+      max-size: 25
+      initial-size: 5
+      acquisition-timeout: 5
+      background-validation-interval: 2M
+      idle-removal-interval: 5M
+      max-lifetime: 30M
+      # Oracle specific properties
+      additional-jdbc-properties:
+        oracle.jdbc.ReadTimeout: 30000
+        oracle.jdbc.ConnectTimeout: 10000
+    health:
+      enabled: true
+#end
+#if($defaultDatasourceVendor == "POSTGRESQL")
+    # default datasource
+    db-kind: postgresql
+    username: ${symbol_dollar}{POSTGRESQL_USERNAME:camelbee_user}
+    password: ${symbol_dollar}{POSTGRESQL_PASSWORD:secret}
+    jdbc:
+      url: ${symbol_dollar}{JDBC_POSTGRESQL_URL:jdbc:postgresql://localhost:5432/CAMELBEE_DATABASE}
+      # Core Agroal properties
+      min-size: 5
+      max-size: 25
+      initial-size: 5
+      acquisition-timeout: 5
+      background-validation-interval: 2M
+      idle-removal-interval: 5M
+      max-lifetime: 30M
+      # PostgreSQL specific properties
+      additional-jdbc-properties:
+        ApplicationName: QuarkusApp
+        tcpKeepAlive: true
+    health:
+      enabled: true
+#end
+#if($defaultDatasourceVendor == "MYSQL")
+    # default datasource
+    db-kind: mysql
+    username: ${symbol_dollar}{MYSQL_USERNAME:camelbee_user}
+    password: ${symbol_dollar}{MYSQL_PASSWORD:secret}
+    jdbc:
+      url: ${symbol_dollar}{JDBC_MYSQL_URL:jdbc:mysql://localhost:3307/CAMELBEE_DATABASE}
+      # Core Agroal properties
+      min-size: 5
+      max-size: 25
+      initial-size: 5
+      acquisition-timeout: 5
+      background-validation-interval: 2M
+      idle-removal-interval: 5M
+      max-lifetime: 30M
+      # MySQL specific properties
+      additional-jdbc-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+    health:
+      enabled: true
+#end
+#if($defaultDatasourceVendor == "MSSQL")
+    # default datasource
+    db-kind: mssql
+    username: ${symbol_dollar}{MSSQL_USERNAME:camelbee_user}
+    password: ${symbol_dollar}{MSSQL_PASSWORD:Str0ngP@ssw0rd2024!}
+    jdbc:
+      url: ${symbol_dollar}{JDBC_MSSQL_URL:jdbc:sqlserver://localhost:1433;databaseName=CAMELBEE_DATABASE;encrypt=false;ansiWarnings=true}
+      # Core Agroal properties
+      min-size: 5
+      max-size: 25
+      initial-size: 5
+      acquisition-timeout: 5
+      background-validation-interval: 2M
+      idle-removal-interval: 5M
+      max-lifetime: 30M
+      # MSSQL specific properties
+      additional-jdbc-properties:
+        applicationName: QuarkusApp
+        sendTimeAsDateTime: false
+    health:
+      enabled: true
+#end
+#if($defaultDatasourceVendor == "DB2")
+    # default datasource
+    db-kind: db2
+    username: ${symbol_dollar}{DB2_USERNAME:camelbee_user}
+    password: ${symbol_dollar}{DB2_PASSWORD:secret}
+    jdbc:
+      url: ${symbol_dollar}{JDBC_DB2_URL:jdbc:db2://localhost:50000/CAMELDB}
+      # Core Agroal properties
+      min-size: 5
+      max-size: 25
+      initial-size: 5
+      acquisition-timeout: 5
+      background-validation-interval: 2M
+      idle-removal-interval: 5M
+      max-lifetime: 30M
+      # DB2 specific properties
+      additional-jdbc-properties:
+        clientProgramName: QuarkusApp
+    health:
+      enabled: true
+#end
+
+#if( $uniqueVendorsCount > 1 )
+#if($defaultDatasourceVendor != "MARIADB")
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "MARIADB") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "MARIADB") || ($hasBackendSqlVendor && $backendSqlVendor == "MARIADB") || ($hasBackendJpaVendor && $backendJpaVendor == "MARIADB"))
+    # MariaDB configuration
+    mariadbDataSource:
+      db-kind: mariadb
+      username: ${symbol_dollar}{MARIADB_USERNAME:camelbee_user}
+      password: ${symbol_dollar}{MARIADB_PASSWORD:secret}
+      jdbc:
+        url: ${symbol_dollar}{JDBC_MARIADB_URL:jdbc:mariadb://localhost:3306/CAMELBEE_DATABASE}
+        # Core Agroal properties
+        min-size: 5
+        max-size: 25
+        initial-size: 5
+        acquisition-timeout: 5
+        background-validation-interval: 2M
+        idle-removal-interval: 5M
+        max-lifetime: 30M
+        # MariaDB specific properties
+        additional-jdbc-properties:
+          cachePrepStmts: true
+          prepStmtCacheSize: 250
+          prepStmtCacheSqlLimit: 2048
+          useServerPrepStmts: true
+      health:
+        enabled: true
+#end
+
+#end
+#if($defaultDatasourceVendor != "ORACLE")
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "ORACLE") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "ORACLE") || ($hasBackendSqlVendor && $backendSqlVendor == "ORACLE") || ($hasBackendJpaVendor && $backendJpaVendor == "ORACLE"))
+  # Oracle configuration
+    oracleDataSource:
+      db-kind: oracle
+      username: ${symbol_dollar}{ORACLE_USERNAME:camelbee_user}
+      password: ${symbol_dollar}{ORACLE_PASSWORD:secret}
+      jdbc:
+        url: ${symbol_dollar}{JDBC_ORACLE_URL:jdbc:oracle:thin:@localhost:1521/FREEPDB1}
+        # Core Agroal properties
+        min-size: 5
+        max-size: 25
+        initial-size: 5
+        acquisition-timeout: 5
+        background-validation-interval: 2M
+        idle-removal-interval: 5M
+        max-lifetime: 30M
+        # Oracle specific properties
+        additional-jdbc-properties:
+          oracle.jdbc.ReadTimeout: 30000
+          oracle.jdbc.ConnectTimeout: 10000
+      health:
+        enabled: true
+#end
+
+#end
+#if($defaultDatasourceVendor != "POSTGRESQL")
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "POSTGRESQL") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "POSTGRESQL") || ($hasBackendSqlVendor && $backendSqlVendor == "POSTGRESQL") || ($hasBackendJpaVendor && $backendJpaVendor == "POSTGRESQL"))
+    # PostgreSQL configuration
+    postgresqlDataSource:
+      db-kind: postgresql
+      username: ${symbol_dollar}{POSTGRESQL_USERNAME:camelbee_user}
+      password: ${symbol_dollar}{POSTGRESQL_PASSWORD:secret}
+      jdbc:
+        url: ${symbol_dollar}{JDBC_POSTGRESQL_URL:jdbc:postgresql://localhost:5432/CAMELBEE_DATABASE}
+        # Core Agroal properties
+        min-size: 5
+        max-size: 25
+        initial-size: 5
+        acquisition-timeout: 5
+        background-validation-interval: 2M
+        idle-removal-interval: 5M
+        max-lifetime: 30M
+        # PostgreSQL specific properties
+        additional-jdbc-properties:
+          ApplicationName: QuarkusApp
+          tcpKeepAlive: true
+      health:
+        enabled: true
+#end
+
+#end
+#if($defaultDatasourceVendor != "MYSQL")
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "MYSQL") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "MYSQL") || ($hasBackendSqlVendor && $backendSqlVendor == "MYSQL") || ($hasBackendJpaVendor && $backendJpaVendor == "MYSQL"))
+    # MySQL configuration
+    mysqlDataSource:
+      db-kind: mysql
+      username: ${symbol_dollar}{MYSQL_USERNAME:camelbee_user}
+      password: ${symbol_dollar}{MYSQL_PASSWORD:secret}
+      jdbc:
+        url: ${symbol_dollar}{JDBC_MYSQL_URL:jdbc:mysql://localhost:3307/CAMELBEE_DATABASE}
+        # Core Agroal properties
+        min-size: 5
+        max-size: 25
+        initial-size: 5
+        acquisition-timeout: 5
+        background-validation-interval: 2M
+        idle-removal-interval: 5M
+        max-lifetime: 30M
+        # MySQL specific properties
+        additional-jdbc-properties:
+          cachePrepStmts: true
+          prepStmtCacheSize: 250
+          prepStmtCacheSqlLimit: 2048
+          useServerPrepStmts: true
+      health:
+        enabled: true
+#end
+
+#end
+#if($defaultDatasourceVendor != "MSSQL")
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "MSSQL") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "MSSQL") || ($hasBackendSqlVendor && $backendSqlVendor == "MSSQL") || ($hasBackendJpaVendor && $backendJpaVendor == "MSSQL"))
+    # Microsoft SQL Server configuration
+    mssqlDataSource:
+      db-kind: mssql
+      username: ${symbol_dollar}{MSSQL_USERNAME:camelbee_user}
+      password: ${symbol_dollar}{MSSQL_PASSWORD:Str0ngP@ssw0rd2024!}
+      jdbc:
+        url: ${symbol_dollar}{JDBC_MSSQL_URL:jdbc:sqlserver://localhost:1433;databaseName=CAMELBEE_DATABASE;encrypt=false;ansiWarnings=true}
+        # Core Agroal properties
+        min-size: 5
+        max-size: 25
+        initial-size: 5
+        acquisition-timeout: 5
+        background-validation-interval: 2M
+        idle-removal-interval: 5M
+        max-lifetime: 30M
+        # MSSQL specific properties
+        additional-jdbc-properties:
+          applicationName: QuarkusApp
+          sendTimeAsDateTime: false
+      health:
+        enabled: true
+#end
+
+#end
+#if($defaultDatasourceVendor != "DB2")
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "DB2") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "DB2") || ($hasBackendSqlVendor && $backendSqlVendor == "DB2") || ($hasBackendJpaVendor && $backendJpaVendor == "DB2"))
+    # DB2 configuration
+    db2DataSource:
+      db-kind: db2
+      username: ${symbol_dollar}{DB2_USERNAME:camelbee_user}
+      password: ${symbol_dollar}{DB2_PASSWORD:secret}
+      jdbc:
+        url: ${symbol_dollar}{JDBC_DB2_URL:jdbc:db2://localhost:50000/CAMELDB}
+        # Core Agroal properties
+        min-size: 5
+        max-size: 25
+        initial-size: 5
+        acquisition-timeout: 5
+        background-validation-interval: 2M
+        idle-removal-interval: 5M
+        max-lifetime: 30M
+        # DB2 specific properties
+        additional-jdbc-properties:
+          clientProgramName: QuarkusApp
+      health:
+        enabled: true
+#end
+#end
+
+#end
+#if( $interfaces.contains("JPA") || $backends.contains("JPA"))
+  hibernate-orm:
+    # default persistenceUnit
+    hibernate:
+      ddl-auto: none
+#if($defaultDatasourceVendor == "MARIADB")
+    dialect: org.hibernate.dialect.MariaDBDialect
+    packages: ${package}.model.api.jpa.mariadb,${package}.model.infra.jpa.mariadb
+#elseif($defaultDatasourceVendor == "POSTGRESQL")
+    dialect: org.hibernate.dialect.PostgreSQLDialect
+    packages: ${package}.model.api.jpa.postgresql,${package}.model.infra.jpa.postgresql
+#elseif($defaultDatasourceVendor == "ORACLE")
+    dialect: org.hibernate.dialect.OracleDialect
+    packages: ${package}.model.api.jpa.oracle,${package}.model.infra.jpa.oracle
+#elseif($defaultDatasourceVendor == "MYSQL")
+    dialect: org.hibernate.dialect.MySQLDialect
+    packages: ${package}.model.api.jpa.mysql,${package}.model.infra.jpa.mysql
+#elseif($defaultDatasourceVendor == "MSSQL")
+    dialect: org.hibernate.dialect.SQLServerDialect
+    packages: ${package}.model.api.jpa.mssql,${package}.model.infra.jpa.mssql
+#elseif($defaultDatasourceVendor == "DB2")
+    dialect: org.hibernate.dialect.DB2Dialect
+    packages: ${package}.model.api.jpa.db2,${package}.model.infra.jpa.db2
+#end
+    validate-in-dev-mode: false
+#if( $uniqueVendorsCount > 1 )
+#if($defaultDatasourceVendor != "MARIADB" && ($interfaceJpaDetails.contains("MARIADB") || $backendJpaDetails.contains("MARIADB")))
+    mariadb:
+      hibernate:
+        ddl-auto: none
+      datasource: mariadbDataSource
+      packages: ${package}.model.api.jpa.${interfaceJpaVendor.toLowerCase()},${package}.model.infra.jpa.${backendJpaVendor.toLowerCase()}
+      dialect: org.hibernate.dialect.MariaDBDialect
+      validate-in-dev-mode: false
+#end
+#if($defaultDatasourceVendor != "POSTGRESQL" && ($interfaceJpaDetails.contains("POSTGRESQL") || $backendJpaDetails.contains("POSTGRESQL")))
+    postgresql:
+      hibernate:
+        ddl-auto: none
+      datasource: postgresqlDataSource
+      packages: ${package}.model.api.jpa.postgresql,${package}.model.infra.jpa.postgresql
+      dialect: org.hibernate.dialect.PostgreSQLDialect
+      validate-in-dev-mode: false
+#end
+#if($defaultDatasourceVendor != "ORACLE" && ($interfaceJpaDetails.contains("ORACLE") || $backendJpaDetails.contains("ORACLE")))
+    oracle:
+      hibernate:
+        ddl-auto: none
+      datasource: oracleDataSource
+      packages: ${package}.model.api.jpa.oracle,${package}.model.infra.jpa.oracle
+      dialect: org.hibernate.dialect.Oracle12cDialect
+      validate-in-dev-mode: false
+#end
+#if($defaultDatasourceVendor != "MYSQL" && ($interfaceJpaDetails.contains("MYSQL") || $backendJpaDetails.contains("MYSQL")))
+    mysql:
+      hibernate:
+        ddl-auto: none
+      datasource: mysqlDataSource
+      packages: ${package}.model.api.jpa.mysql,${package}.model.infra.jpa.mysql
+      dialect: org.hibernate.dialect.MySQLDialect
+      validate-in-dev-mode: false
+#end
+#if($defaultDatasourceVendor != "MSSQL" && ($interfaceJpaDetails.contains("MSSQL") || $backendJpaDetails.contains("MSSQL")))
+    mssql:
+      hibernate:
+        ddl-auto: none
+      datasource: mssqlDataSource
+      packages: ${package}.model.api.jpa.mssql,${package}.model.infra.jpa.mssql
+      dialect: org.hibernate.dialect.SQLServerDialect
+      validate-in-dev-mode: false
+#end
+#if($defaultDatasourceVendor != "DB2" && ($interfaceJpaDetails.contains("DB2") || $backendJpaDetails.contains("DB2")))
+    db2:
+      hibernate:
+        ddl-auto: none
+      datasource: db2DataSource
+      packages: ${package}.model.api.jpa.db2,${package}.model.infra.jpa.db2
+      dialect: org.hibernate.dialect.DB2Dialect
+      validate-in-dev-mode: false
+#end
+#end
+#end
+#end
+
+#if( $interfaces.contains("SOAP"))
+# this is needed to expose SOAP in the SOAPEndpointConfig
+  cxf:
+    path: /soap
+#elseif($interfaces.contains("REST") &&  $backends.contains("SOAP"))
+# this is needed not to overwrite the rest service path
+  cxf:
+    path: /soap
+#end
+
+  index-dependency:
+    camelbeecore:
+      group-id: io.camelbee
+      artifact-id: camelbee-quarkus-core
+#if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
+    camelbee-security:
+      group-id: io.camelbee
+      artifact-id: camelbee-quarkus-security
+#end
+  jackson:
+    write-dates-as-timestamps: true
+    fail-on-unknown-properties: false
+    serialization-inclusion: non-null
+  micrometer:
+    export:
+      prometheus:
+        path: /metrics
+  log:
+    category:
+      # Two different packages, both worth knowing:
+      #   org.camelbee  = the CamelBee framework itself (tracer, LoggingService, AuthService,
+      #                   route configurer). Fixed name — it lives in the io.camelbee:camelbee-*
+      #                   dependency jars, so it is NOT affected by this project's package.
+      #   ${package}  = this service's own code (routes, mappers, processors).
+      # Turn the second one up to DEBUG while working on your routes.
+      "org.camelbee":
+        level: WARN
+      "${package}":
+        level: WARN
+      "org.apache.camel.component.http":
+        level: WARN
+      "org.apache.camel":
+        level: WARN
+      "io.quarkus.bootstrap.classloading":
+        level: WARN
+    level: WARN
+    console:
+      async: true  # Enable async logging
+      async-overflow: discard  # Don't block on full queue
+    json:
+      fields:
+        timestamp:
+          field-name: "@timestamp"
+        logger-name:
+          field-name: "logger_name"
+        mdc:
+          enabled: true
+          flat-fields: true
+        ndc:
+          enabled: false
+        thread-id:
+          enabled: false
+        hostname:
+          enabled: false
+        sequence:
+          enabled: false
+        process-name:
+          enabled: false
+        process-id:
+          enabled: false
+        logger-class-name:
+          enabled: false
+        thread-name:
+          enabled: false
+
+# Camel
+#
+camel:
+  context:
+    name: ${artifactId}
+  threads:
+    virtual:
+      enabled: true
+#if( $interfaces.contains("KAFKA") ||  $backends.contains("KAFKA") || $interfaces.contains("AWSS3") || $backends.contains("AWSS3")  || $interfaces.contains("RABBITMQ") ||  $backends.contains("RABBITMQ") || $interfaces.contains("MQTT") || $backends.contains("MQTT") || $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $backends.contains("AWSSNS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+  component:
+#if( $interfaces.contains("KAFKA") ||  $backends.contains("KAFKA"))
+    kafka:
+      brokers: ${symbol_dollar}{KAFKA_URL:localhost:9092}
+      groupId: "${serviceName.toLowerCase()}"
+      autoOffsetReset: "earliest"
+#end
+#if( $interfaces.contains("RABBITMQ") ||  $backends.contains("RABBITMQ"))
+    spring-rabbitmq:
+      auto-declare: true
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+    paho-mqtt5:
+      client-id: ${serviceName.toLowerCase()}-camel-client
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS"))
+    aws2-sqs:
+      access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+      secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+      region: ${symbol_dollar}{AWS_REGION:us-east-1}
+      override-endpoint: true
+      uri-endpoint-override: ${symbol_dollar}{AWS_SQS_ENDPOINT_URL:http://localhost:4566}
+      trust-all-certificates: true
+#end
+#if( $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+    aws2-ddb:
+      access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+      secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+      region: ${symbol_dollar}{AWS_REGION:us-east-1}
+      override-endpoint: true
+      uri-endpoint-override: ${symbol_dollar}{AWS_DYNAMODB_ENDPOINT_URL:http://localhost:4566}
+      trust-all-certificates: true
+#end
+#if( $backends.contains("AWSSNS"))
+    aws2-sns:
+      access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+      secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+      region: ${symbol_dollar}{AWS_REGION:us-east-1}
+      override-endpoint: true
+      uri-endpoint-override: ${symbol_dollar}{AWS_SNS_ENDPOINT_URL:http://localhost:4566}
+      trust-all-certificates: true
+#end
+#if( $interfaces.contains("AWSS3") || $backends.contains("AWSS3"))
+    aws2-s3:
+      access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+      secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+      region: ${symbol_dollar}{AWS_REGION:us-east-1}
+      override-endpoint: true
+      uri-endpoint-override: ${symbol_dollar}{AWS_S3_ENDPOINT_URL:http://localhost:4566}
+      force-path-style: true
+      trust-all-certificates: true
+#end
+#end
+
+#if( $interfaces.contains("RABBITMQ") ||  $backends.contains("RABBITMQ"))
+rabbitmq:
+  hostname: ${symbol_dollar}{RABBITMQ_HOST:localhost}
+  port: ${symbol_dollar}{RABBITMQ_PORT:5674}
+  username: ${symbol_dollar}{RABBITMQ_USERNAME:guest}
+  password: ${symbol_dollar}{RABBITMQ_PASSWORD:guest}
+#end
+
+#set($allBackendTech = 'AMQP,AWSDYNAMODB,AWSS3,AWSSNS,AWSSQS,CACHE,CASSANDRA,EMAIL,FTP,SFTP,JMS,KAFKA,MONGODB,MQTT,RABBITMQ')
+#set($allFrontEndTech = 'AMQP,AWSDYNAMODB,AWSS3,AWSSQS,CASSANDRA,EMAIL,FTP,SFTP,JMS,KAFKA,MONGODB,MQTT,RABBITMQ,SOAP')
+#set($backendsArray = $backends.split(","))
+#set($interfacesArray = $interfaces.split(","))
+#set($foundBackend = false)
+#foreach($backend in $backendsArray)
+#if($allBackendTech.contains($$backend))
+#set($foundBackend = true)
+#end
+#end
+#set($foundInterface = false)
+#foreach($interface in $interfacesArray)
+#if($allFrontEndTech.contains($interface))
+#set($foundInterface = true)
+#end
+#end
+## LANGCHAIN4J backends carry their connection settings in this section too
+#if($backends.contains("LANGCHAIN4JAGENT") || $backends.contains("LANGCHAIN4JEMBEDDING"))
+#set($foundBackend = true)
+#end
+
+#if($foundBackend || $foundInterface)
+${serviceName.toLowerCase()}:
+#if($interfaces.contains("SOAP"))
+  order-soap-service:
+    url: ${symbol_dollar}{ORDER_SOAP_URL:/order-soap-service/v1}
+#end
+#if( $interfaces.contains("AMQP") ||  $backends.contains("AMQP"))
+  amqp:
+    url: ${symbol_dollar}{AMQP_URL:amqp://localhost:5672?amqp.saslMechanisms=PLAIN}
+    username: ${symbol_dollar}{AMQP_USERNAME:camelbee}
+    password: ${symbol_dollar}{AMQP_PASSWORD:password}
+#end
+#if($hasFtpInterface || $hasFtpBackend)
+  ftp:
+    host: ${symbol_dollar}{FTP_HOST:localhost}
+    port: ${symbol_dollar}{FTP_PORT:21}
+    username: ${symbol_dollar}{FTP_USERNAME:camelbee}
+    password: ${symbol_dollar}{FTP_PASSWORD:camelbee}
+    poll:
+      period: ${symbol_dollar}{FTP_POLL_PERIOD:5000}
+#end
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+  sftp:
+    host: ${symbol_dollar}{SFTP_HOST:localhost}
+    port: ${symbol_dollar}{SFTP_PORT:22}
+    username: ${symbol_dollar}{SFTP_USERNAME:camelbee}
+    password: ${symbol_dollar}{SFTP_PASSWORD:camelbee}
+    poll:
+      period: ${symbol_dollar}{SFTP_POLL_PERIOD:5000}
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT"))
+#set($lc4jAgentTech = "LANGCHAIN4JAGENT")
+#set($lc4jAgentDetails = "#getBackendDetails($lc4jAgentTech)")
+  langchain4jagent:
+#if( $lc4jAgentDetails.contains("OPENAI"))
+    openai:
+      api-key: ${symbol_dollar}{LANGCHAIN4JAGENT_OPENAI_API_KEY:demo}
+      model-name: ${symbol_dollar}{LANGCHAIN4JAGENT_OPENAI_MODEL_NAME:gpt-4o-mini}
+      base-url: ${symbol_dollar}{LANGCHAIN4JAGENT_OPENAI_BASE_URL:http://localhost:8091/openai/v1}
+#elseif( $lc4jAgentDetails.contains("ANTHROPIC"))
+    anthropic:
+      api-key: ${symbol_dollar}{LANGCHAIN4JAGENT_ANTHROPIC_API_KEY:demo}
+      model-name: ${symbol_dollar}{LANGCHAIN4JAGENT_ANTHROPIC_MODEL_NAME:claude-haiku-4-5-20251001}
+      base-url: ${symbol_dollar}{LANGCHAIN4JAGENT_ANTHROPIC_BASE_URL:http://localhost:8091/anthropic/v1}
+#elseif( $lc4jAgentDetails.contains("MISTRALAI"))
+    mistralai:
+      api-key: ${symbol_dollar}{LANGCHAIN4JAGENT_MISTRALAI_API_KEY:demo}
+      model-name: ${symbol_dollar}{LANGCHAIN4JAGENT_MISTRALAI_MODEL_NAME:mistral-small-latest}
+      base-url: ${symbol_dollar}{LANGCHAIN4JAGENT_MISTRALAI_BASE_URL:http://localhost:8091/mistralai/v1}
+#elseif( $lc4jAgentDetails.contains("OLLAMA"))
+    ollama:
+      base-url: ${symbol_dollar}{LANGCHAIN4JAGENT_OLLAMA_BASE_URL:http://localhost:11434}
+      model-name: ${symbol_dollar}{LANGCHAIN4JAGENT_OLLAMA_MODEL_NAME:llama3.2:1b}
+#end
+#if( $lc4jAgentDetails.contains("MCP"))
+    mcp:
+      url: ${symbol_dollar}{LANGCHAIN4JAGENT_MCP_URL:http://localhost:3001/mcp}
+#end
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING"))
+#set($lc4jEmbTech = "LANGCHAIN4JEMBEDDING")
+#set($lc4jEmbDetails = "#getBackendDetails($lc4jEmbTech)")
+  langchain4jembedding:
+#if( $lc4jEmbDetails.contains("QDRANT"))
+    qdrant:
+      host: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_QDRANT_HOST:localhost}
+      port: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_QDRANT_PORT:6334}
+      collection-name: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_QDRANT_COLLECTION:${serviceName.toLowerCase()}-purchases}
+#elseif( $lc4jEmbDetails.contains("WEAVIATE"))
+    weaviate:
+      host: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_WEAVIATE_HOST:localhost:8087}
+      object-class: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_WEAVIATE_OBJECT_CLASS:Purchase}
+#elseif( $lc4jEmbDetails.contains("PGVECTOR"))
+    pgvector:
+      host: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_HOST:localhost}
+      port: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_PORT:5433}
+      database: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_DATABASE:vectordb}
+      user: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_USER:postgres}
+      password: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_PASSWORD:postgres}
+      table: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_TABLE:embeddings}
+#elseif( $lc4jEmbDetails.contains("INMEMORY"))
+    ## INMEMORY vendor: in-JVM InMemoryEmbeddingStore — no connection settings needed
+    inmemory: {}
+#end
+#end
+#if( $interfaces.contains("AMQP") || $interfaces.contains("JMS") ||  $interfaces.contains("RABBITMQ") || $interfaces.contains("AWSSQS"))
+## Get interface details using variables instead of direct method calls
+#set($amqpInterface = "AMQP")
+#set($jmsInterface = "JMS")
+#set($rabbitInterface = "RABBITMQ")
+#set($awssqsInterface = "AWSSQS")
+## Call macros without parentheses using the reference notation
+#set($amqpOps = "#getInterfaceOperations($amqpInterface)")
+#set($jmsOps = "#getInterfaceOperations($jmsInterface)")
+#set($rabbitOps = "#getInterfaceOperations($rabbitInterface)")
+#set($awssqsOps = "#getInterfaceOperations($awssqsInterface)")
+#if($amqpOps.contains("CRO") || $jmsOps.contains("CRO") || $rabbitOps.contains("CRO") || $awssqsOps.contains("CRO"))
+  northbound-createorder-queue: ${serviceName.toLowerCase()}-northbound-createorder-queue
+#end
+#if($amqpOps.contains("CRB") || $jmsOps.contains("CRB") || $rabbitOps.contains("CRB") || $awssqsOps.contains("CRB"))
+  northbound-createordersbatch-queue: ${serviceName.toLowerCase()}-northbound-createordersbatch-queue
+#end
+#if($amqpOps.contains("REO") || $jmsOps.contains("REO") || $rabbitOps.contains("REO") || $awssqsOps.contains("REO"))
+  northbound-replaceorder-queue: ${serviceName.toLowerCase()}-northbound-replaceorder-queue
+#end
+#if($amqpOps.contains("UPO") || $jmsOps.contains("UPO") || $rabbitOps.contains("UPO") || $awssqsOps.contains("UPO"))
+  northbound-updateorder-queue: ${serviceName.toLowerCase()}-northbound-updateorder-queue
+#end
+#if($amqpOps.contains("DEO") || $jmsOps.contains("DEO") || $rabbitOps.contains("DEO") || $awssqsOps.contains("DEO"))
+  northbound-deleteorder-queue: ${serviceName.toLowerCase()}-northbound-deleteorder-queue
+#end
+#end
+#if( $backends.contains("AMQP") || $backends.contains("JMS") || $backends.contains("RABBITMQ") || $backends.contains("AWSSQS"))
+## Get interface details using variables instead of direct method calls
+#set($amqpInterface = "AMQP")
+#set($jmsInterface = "JMS")
+#set($rabbitInterface = "RABBITMQ")
+#set($awssqsBackend = "AWSSQS")
+## Call macros without parentheses using the reference notation
+#set($amqpOps = "#getBackendOperations($amqpInterface)")
+#set($jmsOps = "#getBackendOperations($jmsInterface)")
+#set($rabbitOps = "#getBackendOperations($rabbitInterface)")
+#set($awssqsOps = "#getBackendOperations($awssqsBackend)")
+#if($amqpOps.contains("CRO") || $jmsOps.contains("CRO") || $rabbitOps.contains("CRO") || $awssqsOps.contains("CRO"))
+  southbound-createorder-queue: ${serviceName.toLowerCase()}-southbound-createorder-queue
+#end
+#if($amqpOps.contains("CRB") || $jmsOps.contains("CRB") || $rabbitOps.contains("CRB") || $awssqsOps.contains("CRB"))
+  southbound-createordersbatch-queue: ${serviceName.toLowerCase()}-southbound-createordersbatch-queue
+#end
+#if($amqpOps.contains("REO") || $jmsOps.contains("REO") || $rabbitOps.contains("REO") || $awssqsOps.contains("REO"))
+  southbound-replaceorder-queue: ${serviceName.toLowerCase()}-southbound-replaceorder-queue
+#end
+#if($amqpOps.contains("UPO") || $jmsOps.contains("UPO") || $rabbitOps.contains("UPO") || $awssqsOps.contains("UPO"))
+  southbound-updateorder-queue: ${serviceName.toLowerCase()}-southbound-updateorder-queue
+#end
+#if($amqpOps.contains("DEO") || $jmsOps.contains("DEO") || $rabbitOps.contains("DEO") || $awssqsOps.contains("DEO"))
+  southbound-deleteorder-queue: ${serviceName.toLowerCase()}-southbound-deleteorder-queue
+#end
+#end
+#if( $interfaces.contains("KAFKA") || $interfaces.contains("MQTT"))
+## Get interface details using variables instead of direct method calls
+#set($kafkaInterface = "KAFKA")
+#set($mqttInterface = "MQTT")
+## Call macros without parentheses using the reference notation
+#set($kafkaOps = "#getInterfaceOperations($kafkaInterface)")
+#set($mqttOps = "#getInterfaceOperations($mqttInterface)")
+#if($kafkaOps.contains("CRO") || $mqttOps.contains("CRO"))
+  northbound-createorder-topic: ${serviceName.toLowerCase()}-northbound-createorder-topic
+#end
+#if($kafkaOps.contains("CRB") || $mqttOps.contains("CRB"))
+  northbound-createordersbatch-topic: ${serviceName.toLowerCase()}-northbound-createordersbatch-topic
+#end
+#if($kafkaOps.contains("REO") || $mqttOps.contains("REO"))
+  northbound-replaceorder-topic: ${serviceName.toLowerCase()}-northbound-replaceorder-topic
+#end
+#if($kafkaOps.contains("UPO") || $mqttOps.contains("UPO"))
+  northbound-updateorder-topic: ${serviceName.toLowerCase()}-northbound-updateorder-topic
+#end
+#if($kafkaOps.contains("DEO") || $mqttOps.contains("DEO"))
+  northbound-deleteorder-topic: ${serviceName.toLowerCase()}-northbound-deleteorder-topic
+#end
+#end
+#if( $backends.contains("KAFKA") || $backends.contains("MQTT"))
+## Get interface details using variables instead of direct method calls
+#set($kafkaInterface = "KAFKA")
+#set($mqttInterface = "MQTT")
+## Call macros without parentheses using the reference notation
+#set($kafkaOps = "#getBackendOperations($kafkaInterface)")
+#set($mqttOps = "#getBackendOperations($mqttInterface)")
+#if($kafkaOps.contains("CRO") || $mqttOps.contains("CRO"))
+  southbound-createorder-topic: ${serviceName.toLowerCase()}-southbound-createorder-topic
+#end
+#if($kafkaOps.contains("CRB") || $mqttOps.contains("CRB"))
+  southbound-createordersbatch-topic: ${serviceName.toLowerCase()}-southbound-createordersbatch-topic
+#end
+#if($kafkaOps.contains("REO") || $mqttOps.contains("REO"))
+  southbound-replaceorder-topic: ${serviceName.toLowerCase()}-southbound-replaceorder-topic
+#end
+#if($kafkaOps.contains("UPO") || $mqttOps.contains("UPO"))
+  southbound-updateorder-topic: ${serviceName.toLowerCase()}-southbound-updateorder-topic
+#end
+#if($kafkaOps.contains("DEO") || $mqttOps.contains("DEO"))
+  southbound-deleteorder-topic: ${serviceName.toLowerCase()}-southbound-deleteorder-topic
+#end
+#end
+#if( $backends.contains("AWSSNS"))
+#set($awssnsBackend = "AWSSNS")
+#set($awssnsOps = "#getBackendOperations($awssnsBackend)")
+#if($awssnsOps.contains("CRO"))
+  southbound-createorder-topic-sns: ${serviceName.toLowerCase()}-southbound-createorder-topic-sns
+#end
+#if($awssnsOps.contains("REO"))
+  southbound-replaceorder-topic-sns: ${serviceName.toLowerCase()}-southbound-replaceorder-topic-sns
+#end
+#if($awssnsOps.contains("UPO"))
+  southbound-updateorder-topic-sns: ${serviceName.toLowerCase()}-southbound-updateorder-topic-sns
+#end
+#if($awssnsOps.contains("DEO"))
+  southbound-deleteorder-topic-sns: ${serviceName.toLowerCase()}-southbound-deleteorder-topic-sns
+#end
+#end
+#if( $interfaces.contains("AWSS3"))
+  northbound-events-bucket: ${serviceName.toLowerCase()}-northbound-events-bucket
+#end
+#if ( $backends.contains("AWSS3"))
+  southbound-events-bucket: ${serviceName.toLowerCase()}-southbound-events-bucket
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+  mqtt:
+    broker-url: ${symbol_dollar}{MQTT_URL:tcp://localhost:1883}
+#end
+
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS"))
+  aws:
+    region: ${symbol_dollar}{AWS_REGION:us-east-1}
+    access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+    secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+    sqs:
+      endpoint-url: ${symbol_dollar}{AWS_SQS_ENDPOINT_URL:http://localhost:4566}
+#end
+
+#if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+  cassandra:
+    contact-points: ${symbol_dollar}{CASSANDRA_CONTACT_POINTS:localhost}
+    keyspace: ${symbol_dollar}{CASSANDRA_KEYSPACE:camelbee_database}
+#end
+
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+  mongodb:
+    database: ${symbol_dollar}{MONGODB_DATABASE:camelbee}
+    events-collection: order_events
+    results-collection: order_event_results
+    purchases-collection: camelbee_purchases
+#end
+#if( $backends.contains("CACHE"))
+  cache:
+    vendor: $backendsDetails
+#if( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY"))
+    host: ${symbol_dollar}{CACHE_REDIS_HOST:localhost}
+    port: ${symbol_dollar}{CACHE_REDIS_PORT:6379}
+#elseif( $backendsDetails.contains("CAFFEINE"))
+    max-size: ${symbol_dollar}{CACHE_CAFFEINE_MAX_SIZE:10000}
+    expire-after-write-minutes: ${symbol_dollar}{CACHE_CAFFEINE_EXPIRE_MINUTES:60}
+#elseif( $backendsDetails.contains("INFINISPAN"))
+    hosts: ${symbol_dollar}{CACHE_INFINISPAN_HOSTS:localhost:11222}
+    username: ${symbol_dollar}{CACHE_INFINISPAN_USERNAME:camelbee}
+    password: ${symbol_dollar}{CACHE_INFINISPAN_PASSWORD:camelbee}
+#end
+#end
+
+#if( $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+  awsdynamodb:
+    order-events-table: ${symbol_dollar}{DYNAMODB_ORDER_EVENTS_TABLE:camelbee_order_events}
+    order-event-results-table: ${symbol_dollar}{DYNAMODB_ORDER_EVENT_RESULTS_TABLE:camelbee_order_event_results}
+    purchases-table: ${symbol_dollar}{DYNAMODB_PURCHASES_TABLE:camelbee_purchases}
+#end
+#end
+
+#if( $backends.contains("REST"))
+backend-purchase-rest-api:
+  url: ${symbol_dollar}{BACKEND_REST_URL:http://localhost:8091}/purchase-service-api/purchases
+  uri: /purchase-service-api/purchases
+#end
+
+#if( $backends.contains("SOAP"))
+backend-purchase-soap-service:
+  url: ${symbol_dollar}{BACKEND_SOAP_URL:http://localhost:8091}/purchase-service-soap
+  uri: /purchase-service-soap
+#end
+
+#if( $backends.contains("GRPC"))
+backend-purchase-grpc-api:
+  url: ${symbol_dollar}{BACKEND_GRPC_URL:localhost:8091}
+#end
+
+# TEST
+"%test":
+  quarkus:
+#if( $backends.contains("CACHE") && $backendsDetails.contains("INFINISPAN"))
+    # Disable eager Infinispan schema registration. Newer Quarkus Infinispan
+    # clients connect to the server at startup to upload the protobuf schema
+    # (InfinispanClientProducer.registerSchemaInServer). No Infinispan runs
+    # during plain unit tests, so this would fail Quarkus boot. The CamelBee
+    # cache stores JSON values only, so server-side schema registration is not
+    # needed here. Integration tests (%itest) keep it on with a real server.
+    infinispan-client:
+      use-schema-registration: false
+#end
+    # Disable JMS/Artemis
+    artemis:
+      enabled: false
+      devservices:
+        enabled: false
+    # Disable JDBC connections
+    datasource:
+      jdbc:
+        enabled: false
+      devservices:
+        enabled: false
+    # Disable Hibernate ORM
+    hibernate-orm:
+      enabled: false
+      database:
+        generation: none
+    # Disable other services
+    redis:
+      devservices:
+        enabled: false
+    kafka:
+      devservices:
+        enabled: false
+    mongodb:
+      devservices:
+        enabled: false
+    camel:
+      routes-discovery:
+        enabled: false
+    http:
+      test-port: 0
+    log:
+      level: DEBUG
+      json:
+        console:
+          enable: false
+#if( $uniqueVendorsCount && $uniqueVendorsCount > 1  )
+  test:
+    mock:
+      entitymanager: true
+#end
+
+## INT_TEST
+"%itest":
+#if( $interfaces.contains("AWSDYNAMODB"))
+  ${serviceName.toLowerCase()}:
+    awsdynamodb:
+      poll:
+        period: 1500
+#end
+  quarkus:
+    http:
+      test-port: 0
+    log:
+      level: DEBUG
+      json:
+        console:
+          enable: false
+#if( $uniqueVendorsCount && $uniqueVendorsCount > 1  )
+  test:
+    mock:
+      entitymanager: false
+#end

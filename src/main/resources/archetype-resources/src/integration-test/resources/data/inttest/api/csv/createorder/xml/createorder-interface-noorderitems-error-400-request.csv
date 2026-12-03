@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+createorder,,,"createorder-interface-noorderitems-error-400-request.xml","xml","779d2950-7f02-440a-a4a3-b36b82ec6c29","PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8T3JkZXI+CiAgICA8aWQ+PC9pZD4KICAgIDxzYWxlc0NoYW5uZWw+T05MSU5FPC9zYWxlc0NoYW5uZWw+CiAgICA8c3RhdHVzPlBlbmRpbmc8L3N0YXR1cz4KPC9PcmRlcj4K"

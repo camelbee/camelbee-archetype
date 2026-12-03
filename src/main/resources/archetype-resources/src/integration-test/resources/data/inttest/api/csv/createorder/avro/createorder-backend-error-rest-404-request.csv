@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+createorder,,,"createorder-backend-error-rest-404-request.avro","avro","6911185b-f4f0-4435-b3e2-0720fc148b63","AgACDE9OTElORQIOUEVORElORwAAAgQCAAIINTAtNAIWUHJvZHVjdDUwLTQCAgJmZmZmZmYkQAIAAgg1MC0zAhZQcm9kdWN0NTAtMwIEApqZmZmZmS5AAA=="

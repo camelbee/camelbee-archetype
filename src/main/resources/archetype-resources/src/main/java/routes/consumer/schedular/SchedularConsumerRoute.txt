@@ -1,0 +1,64 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "SCHEDULAR")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+package  ${package}.routes.consumer.schedular;
+
+import org.apache.camel.builder.RouteBuilder;
+import ${package}.exception.GenericExceptionHandler;
+import org.apache.camel.component.aws2.s3.AWS2S3Constants;
+
+#if( $framework.equals("SPRINGBOOT"))
+import org.springframework.stereotype.Component;
+#elseif( $framework.equals("QUARKUS"))
+import jakarta.enterprise.context.ApplicationScoped;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+#end
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+/**
+ * S3 Listener Route.
+ *
+ * @author camelbee
+ */
+#if( $framework.equals("SPRINGBOOT"))
+@Component
+#elseif( $framework.equals("QUARKUS"))
+@ApplicationScoped
+#end
+@RequiredArgsConstructor
+@Slf4j
+public class S3ConsumerRoute extends RouteBuilder {
+
+#if( $framework.equals("QUARKUS"))
+@ConfigProperty(name = "${serviceName.toLowerCase()}.s3-component-listener-url")
+  String s3listenerComponent;
+#end
+
+  final GenericExceptionHandler genericExceptionHandler;
+
+  @Override
+  public void configure() throws Exception {
+
+    errorHandler(genericExceptionHandler.appErrorHandler());
+
+#if( $framework.equals("SPRINGBOOT"))
+      from("aws2-s3://{{${serviceName.toLowerCase()}.northbound-bucket}}?prefix={{${serviceName.toLowerCase()}.northbound-prefix}}")
+#elseif( $framework.equals("QUARKUS"))
+      from(s3listenerComponent)
+#end
+        .routeId("s3Route")
+        // Back up AWS headers to exchange properties.
+        .setProperty(AWS2S3Constants.BUCKET_NAME, header(AWS2S3Constants.BUCKET_NAME))
+        .setProperty(AWS2S3Constants.KEY, header(AWS2S3Constants.KEY))
+        .to("direct:postOrder")
+        // Restore AWS headers from exchange properties, so the AWS2-S3 library knows which object to remove.
+        .setHeader(AWS2S3Constants.BUCKET_NAME, exchangeProperty(AWS2S3Constants.BUCKET_NAME))
+        .setHeader(AWS2S3Constants.KEY, exchangeProperty(AWS2S3Constants.KEY));
+
+
+  }
+}

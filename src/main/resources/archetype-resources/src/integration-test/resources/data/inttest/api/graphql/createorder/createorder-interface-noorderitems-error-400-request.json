@@ -1,0 +1,10 @@
+{
+  "variables" : {
+    "order" : {
+      "id" : "",
+      "salesChannel" : "ONLINE",
+      "status" : "PENDING"
+    }
+  },
+  "query" : "mutation CreateOrder($order: OrderInput!) {\n  createOrder(order: $order) {\n    id\n    salesChannel\n    status\n    orderDate\n    lastUpdateTimestamp\n    items {\n      id\n      productId\n      productName\n      quantity\n      price\n    }\n  }\n}"
+}

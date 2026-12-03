@@ -1,0 +1,21 @@
+## Computes boolean flags from the $pipelines archetype property so templates can
+## conditionally render CI/CD content. Parsed once at the top of any template that
+## needs these flags. Keep this file tiny — it should never grow beyond per-provider
+## boolean derivation.
+##
+## $pipelines is a lowercased comma-separated list — one of:
+##   none | all | github | gitlab | jenkins | azure (or combinations)
+##
+## After parsing this helper, templates can use:
+##   $showAnyPipeline     — any CI/CD file at all (false when pipelines=none)
+##   $showGithubPipeline  — .github/workflows/build.yml
+##   $showGitlabPipeline  — .gitlab-ci.yml
+##   $showJenkinsPipeline — Jenkinsfile
+##   $showAzurePipeline   — azure-pipelines.yml
+#set($__pipelines = $pipelines.toLowerCase())
+#set($__allPipes = $__pipelines.contains("all"))
+#set($showAnyPipeline     = !$__pipelines.equals("none"))
+#set($showGithubPipeline  = ($showAnyPipeline && ($__allPipes || $__pipelines.contains("github"))))
+#set($showGitlabPipeline  = ($showAnyPipeline && ($__allPipes || $__pipelines.contains("gitlab"))))
+#set($showJenkinsPipeline = ($showAnyPipeline && ($__allPipes || $__pipelines.contains("jenkins"))))
+#set($showAzurePipeline   = ($showAnyPipeline && ($__allPipes || $__pipelines.contains("azure"))))

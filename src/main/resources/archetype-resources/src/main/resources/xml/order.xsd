@@ -1,0 +1,129 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <!-- Order schema -->
+  <xs:complexType name="Order">
+    <xs:sequence>
+      <xs:element name="id" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="salesChannel" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="status" type="OrderStatus" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="orderDate" type="xs:date" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="lastUpdateTimestamp" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="items" minOccurs="1" maxOccurs="1">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="item" type="OrderItem" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Enum for Order Status -->
+  <xs:simpleType name="OrderStatus">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Pending"/>
+      <xs:enumeration value="Confirmed"/>
+      <xs:enumeration value="Processing"/>
+      <xs:enumeration value="Shipped"/>
+      <xs:enumeration value="Delivered"/>
+      <xs:enumeration value="Completed"/>
+      <xs:enumeration value="Canceled"/>
+      <xs:enumeration value="Returned"/>
+      <xs:enumeration value="Failed"/>
+      <xs:enumeration value="On Hold"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- OrderItem schema -->
+  <xs:complexType name="OrderItem">
+    <xs:sequence>
+      <xs:element name="id" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="productId" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="productName" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="quantity" type="xs:int" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="price" type="xs:decimal" minOccurs="1" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Orders schema -->
+  <xs:complexType name="Orders">
+    <xs:sequence>
+      <xs:element name="Order" type="Order" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- OrderResponse schema -->
+  <xs:complexType name="OrderResponse">
+    <xs:sequence>
+      <xs:element name="success" type="xs:boolean" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="orderId" type="xs:string" minOccurs="1" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Error schema -->
+  <xs:complexType name="Error">
+    <xs:sequence>
+      <xs:element name="code" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="message" type="xs:string" minOccurs="1" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+
+#if($interfaces.contains("WEBSOCKET") || $interfaces.contains("SSE") || $interfaces.contains("NETTY") || $interfaces.contains("AWSSQS"))
+  <!-- EventType enum -->
+  <xs:simpleType name="EventType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="CREATEORDER"/>
+      <xs:enumeration value="CREATEORDERSBATCH"/>
+      <xs:enumeration value="UPDATEORDER"/>
+      <xs:enumeration value="DELETEORDER"/>
+      <xs:enumeration value="REPLACEORDER"/>
+      <xs:enumeration value="LISTORDERS"/>
+      <xs:enumeration value="GETORDER"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ADDED: ResponseStatus enum for consistency -->
+  <xs:simpleType name="ResponseStatus">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="success"/>
+      <xs:enumeration value="error"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- OrderEvent schema -->
+  <xs:complexType name="OrderEvent">
+    <xs:sequence>
+      <xs:element name="eventType" type="EventType"/>
+      <xs:element name="transactionId" type="xs:string"/>
+      <xs:element name="requestId" type="xs:string" minOccurs="0"/>
+      <xs:element name="timestamp" type="xs:dateTime" minOccurs="0"/>
+      <xs:element name="salesChannel" type="xs:string" minOccurs="0"/>
+      <xs:element name="page" type="xs:int" minOccurs="0"/>
+      <xs:element name="pageSize" type="xs:int" minOccurs="0"/>
+      <xs:element name="cursor" type="xs:string" minOccurs="0"/>
+      <xs:element name="id" type="xs:string" minOccurs="0"/>
+      <xs:element name="order" type="Order" minOccurs="0"/>
+      <xs:element name="orders" type="Orders" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- OrderEventResponse schema -->
+  <xs:complexType name="OrderEventResponse">
+    <xs:sequence>
+      <xs:element name="transactionId" type="xs:string"/>
+      <xs:element name="requestId" type="xs:string" minOccurs="0"/>
+      <xs:element name="timestamp" type="xs:dateTime" minOccurs="0"/>
+      <xs:element name="currentPage" type="xs:int" minOccurs="0"/>
+      <xs:element name="totalPages" type="xs:int" minOccurs="0"/>
+      <xs:element name="totalOrders" type="xs:int" minOccurs="0"/>
+      <xs:element name="pageSize" type="xs:int" minOccurs="0"/>
+      <xs:element name="nextCursor" type="xs:string" minOccurs="0"/>
+      <xs:element name="status" type="ResponseStatus"/>
+      <xs:element name="order" type="Order" minOccurs="0"/>
+      <xs:element name="orders" type="Orders" minOccurs="0"/>
+      <xs:element name="error" type="Error" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+#end
+
+</xs:schema>

@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+createorder,,,"createorder-interface-noorderitems-error-400-request.avro.json","avro","779d2950-7f02-440a-a4a3-b36b82ec6c29","eyJpZCI6eyJzdHJpbmciOiIifSwic2FsZXNDaGFubmVsIjp7InN0cmluZyI6Ik9OTElORSJ9LCJzdGF0dXMiOnsic3RyaW5nIjoiUEVORElORyJ9LCJvcmRlckRhdGUiOm51bGwsImxhc3RVcGRhdGVUaW1lc3RhbXAiOm51bGwsIml0ZW1zIjpudWxsfQ=="

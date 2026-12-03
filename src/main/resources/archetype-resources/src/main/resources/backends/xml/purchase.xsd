@@ -1,0 +1,71 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+
+  <!-- Purchase schema -->
+  <xs:complexType name="Purchase">
+    <xs:sequence>
+      <xs:element name="id" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="salesChannel" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="status" type="PurchaseStatus" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="purchaseDate" type="xs:date" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="lastUpdateTimestamp" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="items" minOccurs="1" maxOccurs="1">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="item" type="PurchaseItem" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Enum for Purchase Status -->
+  <xs:simpleType name="PurchaseStatus">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Pending"/>
+      <xs:enumeration value="Confirmed"/>
+      <xs:enumeration value="Processing"/>
+      <xs:enumeration value="Shipped"/>
+      <xs:enumeration value="Delivered"/>
+      <xs:enumeration value="Completed"/>
+      <xs:enumeration value="Canceled"/>
+      <xs:enumeration value="Returned"/>
+      <xs:enumeration value="Failed"/>
+      <xs:enumeration value="On Hold"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- PurchaseItem schema -->
+  <xs:complexType name="PurchaseItem">
+    <xs:sequence>
+      <xs:element name="id" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="productId" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="productName" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="quantity" type="xs:int" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="price" type="xs:decimal" minOccurs="1" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Purchases schema -->
+  <xs:complexType name="Purchases">
+    <xs:sequence>
+      <xs:element name="purchase" type="Purchase" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- PurchaseResponse schema -->
+  <xs:complexType name="PurchaseResponse">
+    <xs:sequence>
+      <xs:element name="success" type="xs:boolean" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="purchaseId" type="xs:string" minOccurs="1" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Error schema -->
+  <xs:complexType name="Error">
+    <xs:sequence>
+      <xs:element name="code" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="message" type="xs:string" minOccurs="1" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+
+</xs:schema>

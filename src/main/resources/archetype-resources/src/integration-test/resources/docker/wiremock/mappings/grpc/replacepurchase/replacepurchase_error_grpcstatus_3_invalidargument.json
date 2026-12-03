@@ -1,0 +1,20 @@
+{
+  "priority": 1,
+  "request" : {
+    "urlPath" : "/${package}.purchase.grpc.PurchaseService/ReplacePurchase",
+    "method" : "POST",
+    "bodyPatterns": [{
+      "equalToJson": "{ \"transactionId\": \"0491b5b2-fe13-456d-9b24-c3f64559910a\" }",
+      "ignoreExtraElements": true
+    }]
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {},
+    "headers": {
+      "grpc-status": "3",
+      "grpc-status-name": "INVALID_ARGUMENT",
+      "grpc-message": "Purchase Api replacepurchase error message!"
+    }
+  }
+}

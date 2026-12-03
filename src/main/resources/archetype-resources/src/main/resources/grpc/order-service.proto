@@ -1,0 +1,193 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "GRPC")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+syntax = "proto3";
+
+package ${package}.order.grpc;
+
+option java_package = "${package}.order.grpc";
+option java_multiple_files = true;
+option java_outer_classname = "OrderServiceOuterClass";
+
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+import "google/protobuf/empty.proto";
+
+service OrderService {
+#if($interfaceOperations.contains("CRO"))
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+#end
+
+#if($interfaceOperations.contains("CRB"))
+  rpc CreateOrdersBatch(CreateOrdersBatchRequest) returns (CreateOrdersBatchResponse);
+#end
+
+#if($interfaceOperations.contains("GEO"))
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+#end
+
+#if($interfaceOperations.contains("LSO"))
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+#end
+
+#if($interfaceOperations.contains("REO"))
+  rpc ReplaceOrder(ReplaceOrderRequest) returns (ReplaceOrderResponse);
+#end
+
+#if($interfaceOperations.contains("UPO"))
+  rpc UpdateOrder(UpdateOrderRequest) returns (UpdateOrderResponse);
+#end
+
+#if($interfaceOperations.contains("DEO"))
+  rpc DeleteOrder(DeleteOrderRequest) returns (google.protobuf.Empty);
+#end
+
+}
+
+// ==================== Core Domain Models ====================
+
+message Orders {
+  repeated Order order = 1;
+}
+
+message Order {
+  string id = 1;
+  string salesChannel = 2;
+  string status = 3;
+  google.type.Date orderDate = 4;
+  google.protobuf.Timestamp lastUpdateTimestamp = 5;
+  repeated OrderItem items = 6;
+
+  enum Status {
+    PENDING = 0;
+    CONFIRMED = 1;
+    PROCESSING = 2;
+    SHIPPED = 3;
+    DELIVERED = 4;
+    COMPLETED = 5;
+    CANCELED = 6;
+    RETURNED = 7;
+    FAILED = 8;
+    ON_HOLD = 9;
+  }
+}
+
+message OrderItem {
+  string id = 1;
+  string productId = 2;
+  string productName = 3;
+  int32 quantity = 4;
+  double price = 5;
+}
+
+// ==================== Request Messages ====================
+
+#if($interfaceOperations.contains("CRO"))
+message CreateOrderRequest {
+  string transactionId = 1;
+  Order order = 2;
+}
+#end
+
+#if($interfaceOperations.contains("CRB"))
+message CreateOrdersBatchRequest {
+  string transactionId = 1;
+  repeated Order orders = 2;
+}
+#end
+
+#if($interfaceOperations.contains("GEO"))
+message GetOrderRequest {
+  string transactionId = 1;
+  string id = 2;
+  string salesChannel = 3;
+}
+#end
+
+#if($interfaceOperations.contains("LSO"))
+message ListOrdersRequest {
+  string transactionId = 1;
+  string salesChannel = 2;
+  int32 page = 3;
+  int32 pageSize = 4;
+  string statusFilter = 5;
+  string cursor = 6;
+}
+#end
+
+#if($interfaceOperations.contains("REO"))
+message ReplaceOrderRequest {
+  string transactionId = 1;
+  string id = 2;
+  Order order = 3;
+}
+#end
+
+#if($interfaceOperations.contains("UPO"))
+message UpdateOrderRequest {
+  string transactionId = 1;
+  string id = 2;
+  Order order = 3;
+}
+#end
+
+#if($interfaceOperations.contains("DEO"))
+message DeleteOrderRequest {
+  string transactionId = 1;
+  string id = 2;
+  string salesChannel = 3;
+}
+
+// ==================== Response Messages ====================
+#end
+
+#if($interfaceOperations.contains("CRO"))
+message CreateOrderResponse {
+  string transactionId = 1;
+  Order order = 2;
+}
+#end
+
+#if($interfaceOperations.contains("CRB"))
+message CreateOrdersBatchResponse {
+  string transactionId = 1;
+  repeated Order orders = 2;
+}
+#end
+
+#if($interfaceOperations.contains("GEO"))
+message GetOrderResponse {
+  string transactionId = 1;
+  Order order = 2;
+}
+#end
+
+#if($interfaceOperations.contains("LSO"))
+message ListOrdersResponse {
+  string transactionId = 1;
+  int32 currentPage = 2;
+  int32 totalPages = 3;
+  int32 totalOrders = 4;
+  int32 pageSize = 5;
+  repeated Order orders = 6;
+  string nextCursor = 7;
+}
+#end
+
+#if($interfaceOperations.contains("REO"))
+message ReplaceOrderResponse {
+  string transactionId = 1;
+  Order order = 2;
+}
+#end
+
+#if($interfaceOperations.contains("UPO"))
+message UpdateOrderResponse {
+  string transactionId = 1;
+  Order order = 2;
+}
+#end

@@ -1,0 +1,1 @@
+{"eventType":"LISTORDERS","transactionId":"552588c4-290d-43b0-b546-c747a0aa5cf4","requestId":{"string":"08f0a546-e4c3-4d69-96e2-5ea8824cbea0"},"timestamp":{"long":1777791491549},"salesChannel":{"string":"WHOLESALE"},"page":{"int":1},"pageSize":{"int":5},"id":null,"order":null,"orders":null,"cursor":null}

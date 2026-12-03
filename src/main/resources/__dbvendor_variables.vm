@@ -1,0 +1,233 @@
+#set($interfacesList = $interfaces.split(","))
+#set($interfacesDetailsList = $interfacesDetails.split(","))
+#set($backendsList = $backends.split(","))
+#set($backendsDetailsList = $backendsDetails.split(","))
+##
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") || $interfaces.contains("JPA") || $backends.contains("JPA"))
+##
+## Define a list of database vendors to track
+#set($dbVendors = ["MARIADB", "ORACLE", "POSTGRESQL", "MYSQL", "MSSQL", "DB2"])
+##
+## Create a map to count occurrences of each vendor
+#set($vendorCounts = {})
+#foreach($vendor in $dbVendors)
+#set($vendorCounts[$vendor] = 0)
+#end
+##
+## Variables to track which component uses which vendor
+#set($interfaceSqlVendor = "")
+#set($interfaceJpaVendor = "")
+#set($backendSqlVendor = "")
+#set($backendJpaVendor = "")
+##
+## Boolean flags for components that have vendors
+#set($hasInterfaceSqlVendor = false)
+#set($hasInterfaceJpaVendor = false)
+#set($hasBackendSqlVendor = false)
+#set($hasBackendJpaVendor = false)
+##
+## Variables to track order of detected vendors
+#set($detectedVendors = [])
+##
+## find the db vendor of the interface
+#if($interfaces.contains("SQL"))
+#set($interfaceJdbc = "SQL")
+#set($interfaceJdbcDetails = "")
+##
+#foreach($element in $interfacesList)
+#if($element == $interfaceJdbc)
+#set($index = $foreach.index)
+#set($interfaceJdbcDetails = $interfacesDetailsList.get($index))
+##
+## Check if interfaceJdbcDetails contains any of our tracked vendors
+#foreach($vendor in $dbVendors)
+#if($interfaceJdbcDetails.contains($vendor))
+#set($count = $vendorCounts[$vendor])
+#set($vendorCounts[$vendor] = $count + 1)
+#set($interfaceSqlVendor = $vendor)
+#set($hasInterfaceSqlVendor = true)
+#if(!$detectedVendors.contains($vendor))
+#set($dummy = $detectedVendors.add($vendor))
+#end
+#break
+#end
+#end
+##
+#break
+#end
+#end
+#end
+##
+## find the db vendor of the JPA interface
+#if($interfaces.contains("JPA"))
+#set($interfaceJpa = "JPA")
+#set($interfaceJpaDetails = "")
+##
+#foreach($element in $interfacesList)
+#if($element == $interfaceJpa)
+#set($index = $foreach.index)
+#set($interfaceJpaDetails = $interfacesDetailsList.get($index))
+##
+## Check if interfaceJpaDetails contains any of our tracked vendors
+#foreach($vendor in $dbVendors)
+#if($interfaceJpaDetails.contains($vendor))
+#set($count = $vendorCounts[$vendor])
+#set($vendorCounts[$vendor] = $count + 1)
+#set($interfaceJpaVendor = $vendor)
+#set($hasInterfaceJpaVendor = true)
+#if(!$detectedVendors.contains($vendor))
+#set($dummy = $detectedVendors.add($vendor))
+#end
+#break
+#end
+#end
+##
+#break
+#end
+#end
+#end
+##
+## find the db vendor of the $backend
+#if($backends.contains("SQL"))
+#set($backendJdbc = "SQL")
+#set($backendJdbcDetails = "")
+##
+#foreach($element in $backendsList)
+#if($element == $backendJdbc)
+#set($index = $foreach.index)
+#set($backendJdbcDetails = $backendsDetailsList.get($index))
+##
+## Check if backendJdbcDetails contains any of our tracked vendors
+#foreach($vendor in $dbVendors)
+#if($backendJdbcDetails.contains($vendor))
+#set($count = $vendorCounts[$vendor])
+#set($vendorCounts[$vendor] = $count + 1)
+#set($backendSqlVendor = $vendor)
+#set($hasBackendSqlVendor = true)
+#if(!$detectedVendors.contains($vendor))
+#set($dummy = $detectedVendors.add($vendor))
+#end
+#break
+#end
+#end
+##
+#break
+#end
+#end
+#end
+##
+## find the db vendor of the JPA backend
+#if($backends.contains("JPA"))
+#set($backendJpa = "JPA")
+#set($backendJpaDetails = "")
+##
+#foreach($element in $backendsList)
+#if($element == $backendJpa)
+#set($index = $foreach.index)
+#set($backendJpaDetails = $backendsDetailsList.get($index))
+##
+## Check if backendJpaDetails contains any of our tracked vendors
+#foreach($vendor in $dbVendors)
+#if($backendJpaDetails.contains($vendor))
+#set($count = $vendorCounts[$vendor])
+#set($vendorCounts[$vendor] = $count + 1)
+#set($backendJpaVendor = $vendor)
+#set($hasBackendJpaVendor = true)
+#if(!$detectedVendors.contains($vendor))
+#set($dummy = $detectedVendors.add($vendor))
+#end
+#break
+#end
+#end
+##
+#break
+#end
+#end
+#end
+##
+## Count unique vendors and find the most used vendor
+#set($uniqueVendorsCount = $detectedVendors.size())
+#set($defaultDatasourceVendor = "")
+##
+## Modified approach for default vendor selection:
+## 1. Prioritize JPA vendors over SQL vendors
+## 2. If multiple JPA vendors, select the most frequent one
+## 3. If no JPA vendors, fall back to the most frequent vendor
+##
+## First check if we have any JPA vendors
+#if($hasInterfaceJpaVendor || $hasBackendJpaVendor)
+## We have JPA vendors, prioritize them
+#if($hasInterfaceJpaVendor && $hasBackendJpaVendor)
+## Both interface and backend have JPA vendors
+#if($interfaceJpaVendor == $backendJpaVendor)
+## If they're the same, use that vendor
+#set($defaultDatasourceVendor = $interfaceJpaVendor)
+#else
+## If they're different, use the first detected JPA vendor
+#foreach($vendor in $detectedVendors)
+#if($vendor == $interfaceJpaVendor || $vendor == $backendJpaVendor)
+#set($defaultDatasourceVendor = $vendor)
+#break
+#end
+#end
+#end
+#elseif($hasInterfaceJpaVendor)
+## Only interface has JPA vendor
+#set($defaultDatasourceVendor = $interfaceJpaVendor)
+#else
+## Only backend has JPA vendor
+#set($defaultDatasourceVendor = $backendJpaVendor)
+#end
+#else
+## No JPA vendors, fall back to the original logic
+## Find the most commonly used vendor
+#if($uniqueVendorsCount > 0)
+#set($maxCount = 0)
+#set($maxCountVendors = [])
+##
+## First, find the maximum count
+#foreach($vendor in $dbVendors)
+#if($vendorCounts[$vendor] > $maxCount)
+#set($maxCount = $vendorCounts[$vendor])
+#end
+#end
+##
+## Then, collect all vendors with that count
+#foreach($vendor in $dbVendors)
+#if($vendorCounts[$vendor] == $maxCount && $vendorCounts[$vendor] > 0)
+#set($dummy = $maxCountVendors.add($vendor))
+#end
+#end
+##
+## If there's only one vendor with the max count, use it
+#if($maxCountVendors.size() == 1)
+#set($defaultDatasourceVendor = $maxCountVendors.get(0))
+## If there are multiple vendors with the same count, use the first detected one
+#elseif($maxCountVendors.size() > 1)
+## Find the first detected vendor among those with max count
+#foreach($vendor in $detectedVendors)
+#if($maxCountVendors.contains($vendor))
+#set($defaultDatasourceVendor = $vendor)
+#break
+#end
+#end
+#end
+#end
+#end
+##
+## Set flags for components using default datasource
+#set($interfaceSqlUsesDefault = false)
+#set($interfaceJpaUsesDefault = false)
+#set($backendSqlUsesDefault = false)
+#set($backendJpaUsesDefault = false)
+##
+## Check which components use the default datasource
+#set($interfaceSqlUsesDefault = ($interfaceSqlVendor == $defaultDatasourceVendor))
+##
+#set($interfaceJpaUsesDefault = ($interfaceJpaVendor == $defaultDatasourceVendor))
+##
+#set($backendSqlUsesDefault = ($backendSqlVendor == $defaultDatasourceVendor))
+##
+#set($backendJpaUsesDefault = ($backendJpaVendor == $defaultDatasourceVendor))
+##
+#end

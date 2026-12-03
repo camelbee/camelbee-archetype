@@ -1,0 +1,355 @@
+[
+  {
+    "type": "record",
+    "name": "Orders",
+    "namespace": "${package}.model.api.avro",
+    "doc": "A wrapper for a list of orders",
+    "fields": [
+      {
+        "name": "order",
+        "type": [
+          "null",
+          {
+            "type": "array",
+            "items": {
+              "type": "record",
+              "name": "Order",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "salesChannel",
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "status",
+                  "type": [
+                    "null",
+                    "string"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "orderDate",
+                  "type": [
+                    "null",
+                    "int"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "lastUpdateTimestamp",
+                  "type": [
+                    "null",
+                    "long"
+                  ],
+                  "default": null
+                },
+                {
+                  "name": "items",
+                  "type": [
+                    "null",
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "record",
+                        "name": "OrderItem",
+                        "fields": [
+                          {
+                            "name": "id",
+                            "type": [
+                              "null",
+                              "string"
+                            ],
+                            "default": null
+                          },
+                          {
+                            "name": "productId",
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          {
+                            "name": "productName",
+                            "type": [
+                              "null",
+                              "string"
+                            ]
+                          },
+                          {
+                            "name": "quantity",
+                            "type": [
+                              "null",
+                              "int"
+                            ],
+                            "default": null
+                          },
+                          {
+                            "name": "price",
+                            "type": [
+                              "null",
+                              "double"
+                            ],
+                            "default": null
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "default": null
+                }
+              ]
+            }
+          }
+        ],
+        "default": null
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "Error",
+    "namespace": "${package}.model.api.avro",
+    "doc": "Representation of an error",
+    "fields": [
+      {
+        "name": "code",
+        "type": "string"
+      },
+      {
+        "name": "message",
+        "type": "string"
+      }
+    ]
+#if($interfaces.contains("WEBSOCKET") || $interfaces.contains("SSE") || $interfaces.contains("NETTY"))
+  },
+  {
+    "type": "enum",
+    "name": "EventType",
+    "namespace": "${package}.model.api.avro",
+    "symbols": [
+      "CREATEORDER",
+      "CREATEORDERSBATCH",
+      "UPDATEORDER",
+      "DELETEORDER",
+      "REPLACEORDER",
+      "LISTORDERS",
+      "GETORDER"
+    ]
+  },
+  {
+    "type": "record",
+    "name": "OrderEvent",
+    "namespace": "${package}.model.api.avro",
+    "doc": "Event wrapper for order operations",
+    "fields": [
+      {
+        "name": "eventType",
+        "type": "${package}.model.api.avro.EventType"
+      },
+      {
+        "name": "transactionId",
+        "type": "string"
+      },
+      {
+        "name": "requestId",
+        "type": [
+          "null",
+          "string"
+        ],
+        "default": null
+      },
+      {
+        "name": "timestamp",
+        "type": [
+          "null",
+          "long"
+        ],
+        "logicalType": "timestamp-millis",
+        "default": null
+      },
+      {
+        "name": "salesChannel",
+        "type": [
+          "null",
+          "string"
+        ],
+        "default": null
+      },
+      {
+        "name": "page",
+        "type": [
+          "null",
+          "int"
+        ],
+        "default": null
+      },
+      {
+        "name": "pageSize",
+        "type": [
+          "null",
+          "int"
+        ],
+        "default": null
+      },
+      {
+        "name": "id",
+        "type": [
+          "null",
+          "string"
+        ],
+        "default": null
+      },
+      {
+        "name": "order",
+        "type": [
+          "null",
+          "${package}.model.api.avro.Order"
+        ],
+        "default": null
+      },
+      {
+        "name": "orders",
+        "type": [
+          "null",
+          {
+            "type": "array",
+            "items": "${package}.model.api.avro.Order"
+          }
+        ],
+        "default": null
+      },
+      {
+        "name": "cursor",
+        "type": [
+          "null",
+          "string"
+        ],
+        "default": null
+      }
+    ]
+  },
+  {
+    "type": "record",
+    "name": "OrderEventResponse",
+    "namespace": "${package}.model.api.avro",
+    "doc": "Response wrapper for order events",
+    "fields": [
+      {
+        "name": "transactionId",
+        "type": "string"
+      },
+      {
+        "name": "requestId",
+        "type": [
+          "null",
+          "string"
+        ],
+        "default": null
+      },
+      {
+        "name": "timestamp",
+        "type": [
+          "null",
+          "long"
+        ],
+        "logicalType": "timestamp-millis",
+        "default": null
+      },
+      {
+        "name": "currentPage",
+        "type": [
+          "null",
+          "int"
+        ],
+        "default": null
+      },
+      {
+        "name": "totalPages",
+        "type": [
+          "null",
+          "int"
+        ],
+        "default": null
+      },
+      {
+        "name": "totalOrders",
+        "type": [
+          "null",
+          "int"
+        ],
+        "default": null
+      },
+      {
+        "name": "pageSize",
+        "type": [
+          "null",
+          "int"
+        ],
+        "default": null
+      },
+      {
+        "name": "status",
+        "type": [
+          "null",
+          {
+            "type": "enum",
+            "name": "ResponseStatus",
+            "symbols": ["success", "error"]
+          }
+        ],
+        "default": null
+      },
+      {
+        "name": "order",
+        "type": [
+          "null",
+          "${package}.model.api.avro.Order"
+        ],
+        "default": null
+      },
+      {
+        "name": "orders",
+        "type": [
+          "null",
+          {
+            "type": "array",
+            "items": "${package}.model.api.avro.Order"
+          }
+        ],
+        "default": null
+      },
+      {
+        "name": "error",
+        "type": [
+          "null",
+          "${package}.model.api.avro.Error"
+        ],
+        "default": null
+      },
+      {
+        "name": "nextCursor",
+        "type": [
+          "null",
+          "string"
+        ],
+        "default": null
+      }
+    ]
+  }
+]
+#else
+  }
+]
+#end

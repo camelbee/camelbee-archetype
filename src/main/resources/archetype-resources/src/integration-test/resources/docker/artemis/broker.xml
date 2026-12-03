@@ -1,0 +1,179 @@
+<?xml version='1.0'?>
+<configuration xmlns="urn:activemq" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:activemq /schema/artemis-configuration.xsd">
+  <core xmlns="urn:activemq:core">
+    <name>0.0.0.0</name>
+
+    <persistence-enabled>true</persistence-enabled>
+    <journal-type>ASYNCIO</journal-type>
+    <paging-directory>data/paging</paging-directory>
+    <bindings-directory>data/bindings</bindings-directory>
+    <journal-directory>data/journal</journal-directory>
+    <large-messages-directory>data/large-messages</large-messages-directory>
+
+    <connectors>
+      <connector name="netty-connector">tcp://0.0.0.0:61616</connector>
+    </connectors>
+
+    <acceptors>
+      <acceptor name="netty-acceptor">tcp://0.0.0.0:61616</acceptor>
+      <acceptor name="amqp-acceptor">tcp://0.0.0.0:5672?protocols=AMQP</acceptor>
+      <acceptor name="stomp-acceptor">tcp://0.0.0.0:61613?protocols=STOMP</acceptor>
+      <acceptor name="mqtt-acceptor">tcp://0.0.0.0:1883?protocols=MQTT</acceptor>
+    </acceptors>
+
+    <address-settings>
+      <!-- Default settings -->
+      <address-setting match="#">
+        <max-delivery-attempts>5</max-delivery-attempts>
+        <dead-letter-address>DLQ</dead-letter-address>
+        <expiry-address>ExpiryQueue</expiry-address>
+        <redelivery-delay>0</redelivery-delay>
+      </address-setting>
+
+      <!-- Specific settings for your queues -->
+      <address-setting match="${serviceName.toLowerCase()}.#">
+        <max-delivery-attempts>5</max-delivery-attempts>
+        <dead-letter-address>DLQ</dead-letter-address>
+        <expiry-address>ExpiryQueue</expiry-address>
+        <redelivery-delay>0</redelivery-delay>
+      </address-setting>
+    </address-settings>
+
+    <addresses>
+      <!-- Proto queues -->
+      <address name="${serviceName.toLowerCase()}-northbound-createorder-queue-proto">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-createorder-queue-proto"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-createordersbatch-queue-proto">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-createordersbatch-queue-proto"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-replaceorder-queue-proto">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-replaceorder-queue-proto"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-updateorder-queue-proto">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-updateorder-queue-proto"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-deleteorder-queue-proto">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-deleteorder-queue-proto"/>
+        </anycast>
+      </address>
+
+      <!-- JSON queues -->
+      <address name="${serviceName.toLowerCase()}-northbound-createorder-queue-json">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-createorder-queue-json"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-createordersbatch-queue-json">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-createordersbatch-queue-json"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-replaceorder-queue-json">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-replaceorder-queue-json"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-updateorder-queue-json">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-updateorder-queue-json"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-deleteorder-queue-json">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-deleteorder-queue-json"/>
+        </anycast>
+      </address>
+
+      <!-- AVRO queues -->
+      <address name="${serviceName.toLowerCase()}-northbound-createorder-queue-avro">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-createorder-queue-avro"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-createordersbatch-queue-avro">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-createordersbatch-queue-avro"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-replaceorder-queue-avro">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-replaceorder-queue-avro"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-updateorder-queue-avro">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-updateorder-queue-avro"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-deleteorder-queue-avro">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-deleteorder-queue-avro"/>
+        </anycast>
+      </address>
+
+      <!-- XML queues -->
+      <address name="${serviceName.toLowerCase()}-northbound-createorder-queue-xml">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-createorder-queue-xml"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-createordersbatch-queue-xml">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-createordersbatch-queue-xml"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-replaceorder-queue-xml">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-replaceorder-queue-xml"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-updateorder-queue-xml">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-updateorder-queue-xml"/>
+        </anycast>
+      </address>
+      <address name="${serviceName.toLowerCase()}-northbound-deleteorder-queue-xml">
+        <anycast>
+          <queue name="${serviceName.toLowerCase()}-northbound-deleteorder-queue-xml"/>
+        </anycast>
+      </address>
+
+      <!-- DLQ and ExpiryQueue -->
+      <address name="DLQ">
+        <anycast>
+          <queue name="DLQ"/>
+        </anycast>
+      </address>
+      <address name="ExpiryQueue">
+        <anycast>
+          <queue name="ExpiryQueue"/>
+        </anycast>
+      </address>
+    </addresses>
+
+    <security-settings>
+      <security-setting match="#">
+        <permission type="createNonDurableQueue" roles="amq"/>
+        <permission type="deleteNonDurableQueue" roles="amq"/>
+        <permission type="createDurableQueue" roles="amq"/>
+        <permission type="deleteDurableQueue" roles="amq"/>
+        <permission type="createAddress" roles="amq"/>
+        <permission type="deleteAddress" roles="amq"/>
+        <permission type="consume" roles="amq"/>
+        <permission type="browse" roles="amq"/>
+        <permission type="send" roles="amq"/>
+        <permission type="manage" roles="amq"/>
+      </security-setting>
+    </security-settings>
+  </core>
+</configuration>

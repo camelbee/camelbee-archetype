@@ -1,0 +1,83 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "EMAIL")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+package ${package}.routes.consumer.email;
+
+import org.apache.camel.builder.RouteBuilder;
+
+import ${package}.exception.GenericExceptionHandler;
+
+#if( $framework.equals("SPRINGBOOT"))
+  import org.springframework.stereotype.Component;
+#elseif( $framework.equals("QUARKUS"))
+  import jakarta.enterprise.context.ApplicationScoped;
+#end
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+/**
+ * Kafka Listener Route.
+ *
+ * @author camelbee
+ */
+#if( $framework.equals("SPRINGBOOT"))
+  @Component
+#elseif( $framework.equals("QUARKUS"))
+  @ApplicationScoped
+#end
+@RequiredArgsConstructor
+@Slf4j
+public class EmailConsumerRoute extends RouteBuilder {
+
+  final GenericExceptionHandler genericExceptionHandler;
+
+  @Override
+  public void configure() throws Exception {
+
+    errorHandler(genericExceptionHandler.appErrorHandler());
+
+    from("imaps://{{EMAILSERVER}}?username={{EMAIL_USERNAME}}@gmail.com&password={{EMAIL_PASWORD}}"
+        + "&delete=false&unseen=true&delay=60000")
+            .routeId("emailConsumerRoute")
+        .choice()
+#if($interfaceOperations.contains("LSO"))
+        .when(header("subject").contains("listOrders"))
+        .to("direct:centralListOrders")
+#end
+#if($interfaceOperations.contains("CRO"))
+        .when(header("subject").contains("createOrder"))
+        .to("direct:centralCreateOrder")
+#end
+#if($interfaceOperations.contains("CRB"))
+        .when(header("subject").contains("createOrderBatch"))
+        .to("direct:centralCreateOrdersBatch")
+#end
+#if($interfaceOperations.contains("GEO"))
+        .when(header("subject").contains("getOrder"))
+        .to("direct:centralGetOrder")
+#end
+#if($interfaceOperations.contains("REO"))
+        .when(header("subject").contains("replaceOrder"))
+        .to("direct:centralReplaceOrder")
+#end
+#if($interfaceOperations.contains("UPO"))
+        .when(header("subject").contains("updateOrder"))
+        .to("direct:centralUpdateOrder")
+#end
+#if($interfaceOperations.contains("DEO"))
+        .when(header("subject").contains("deleteOrder"))
+        .to("direct:centralDeleteOrder")
+#end
+        .otherwise()
+        .throwException( new RuntimeException());
+
+
+
+
+
+
+  }
+}

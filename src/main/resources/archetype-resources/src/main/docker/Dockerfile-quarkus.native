@@ -1,0 +1,17 @@
+FROM registry.access.redhat.com/ubi9/ubi-minimal:9.9
+WORKDIR /work/
+RUN chown 1001 /work \
+    && chmod "g+rwX" /work \
+    && chown 1001:root /work
+COPY --chown=1001:root --chmod=0755 target/*-runner /work/application
+
+EXPOSE 8080
+#if( $interfaces.contains("GRPC"))
+EXPOSE 8199
+#end
+#if( $interfaces.contains("MCP"))
+EXPOSE 8399
+#end
+USER 1001
+
+ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]

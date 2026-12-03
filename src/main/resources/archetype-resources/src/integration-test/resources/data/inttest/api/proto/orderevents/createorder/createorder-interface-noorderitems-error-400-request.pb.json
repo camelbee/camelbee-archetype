@@ -1,0 +1,17 @@
+{
+  "eventType": "CREATEORDER",
+  "transactionId": "52356f6c-b3ef-42c8-87b9-39d89981b793",
+  "requestId": "cf166a9f-f49b-47e8-a866-1e89b894636e",
+  "timestamp": "2026-05-03T07:04:53.915960Z",
+  "salesChannel": "ONLINE",
+  "page": 0,
+  "pageSize": 0,
+  "id": "",
+  "order": {
+    "id": "",
+    "salesChannel": "ONLINE",
+    "status": "PENDING",
+    "items": []
+  },
+  "cursor": ""
+}

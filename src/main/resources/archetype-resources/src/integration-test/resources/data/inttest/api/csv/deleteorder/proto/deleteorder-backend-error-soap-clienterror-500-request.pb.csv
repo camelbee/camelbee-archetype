@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-soap-clienterror-500-request.pb.json","proto","b7945002-b869-499d-a83a-b98943492fba","ewogICJpZCI6ICI4IiwKICAic2FsZXNDaGFubmVsIjogIk9OTElORSIsCiAgInN0YXR1cyI6ICIiLAogICJpdGVtcyI6IFtdCn0="

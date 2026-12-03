@@ -1,0 +1,10 @@
+{
+  "transactionId": "ebc6cf6b-5a81-46bf-8d46-11381c5166be",
+  "id": "9",
+  "order": {
+    "id": "9",
+    "salesChannel": "ONLINE",
+    "status": "PENDING",
+    "items": []
+  }
+}

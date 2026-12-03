@@ -1,0 +1,21 @@
+{
+  "transactionId": "01dcd95a-28c9-4d04-8d2e-0894c5a1b0ad",
+  "order": {
+    "id": "",
+    "salesChannel": "ONLINE",
+    "status": "PENDING",
+    "items": [{
+      "id": "",
+      "productId": "60-4",
+      "productName": "Product60-4",
+      "quantity": 1,
+      "price": 10.2
+    }, {
+      "id": "",
+      "productId": "60-3",
+      "productName": "Product60-3",
+      "quantity": 2,
+      "price": 15.3
+    }]
+  }
+}

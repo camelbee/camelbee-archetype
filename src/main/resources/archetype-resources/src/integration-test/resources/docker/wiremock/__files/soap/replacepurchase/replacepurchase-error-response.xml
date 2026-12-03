@@ -1,0 +1,15 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+    <soap:Header/>
+    <soap:Body>
+        <soap:Fault>
+            <faultcode>soap:Server</faultcode>
+            <faultstring>Error message describing what went wrong</faultstring>
+            <detail>
+                <pur:Error xmlns:pur="http://www.camelbee.io/purchases/">
+                    <code>0002</code>
+                    <message>Purchase Api replacepurchase error message!</message>
+                </pur:Error>
+            </detail>
+        </soap:Fault>
+    </soap:Body>
+</soap:Envelope>

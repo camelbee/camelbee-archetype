@@ -1,0 +1,165 @@
+# Deployment for ${artifactId} (CamelBee / #if($framework.contains("QUARKUS"))Quarkus#{else}Spring Boot#end).
+#
+# Deliberately minimal and unopinionated: Deployment, Service, ConfigMap, Secret and
+# nothing else. Ingress, HPA, NetworkPolicy, ServiceMonitor and PodDisruptionBudget are
+# left out because every cluster does those differently — add yours alongside these.
+#
+# Apply with:  kubectl apply -f k8s/
+#
+# Before the first apply:
+#   1. Replace `image:` with your registry path and a real tag (never :latest in prod).
+#   2. Point every value in configmap.yaml at your actual Services.
+#   3. Populate secret.yaml through your secret manager.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${artifactId}
+  labels:
+    app: ${artifactId}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ${artifactId}
+  template:
+    metadata:
+      labels:
+        app: ${artifactId}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+#if( $framework.contains("QUARKUS"))
+        prometheus.io/path: "/metrics"
+#else
+        prometheus.io/path: "/metrics"
+#end
+    spec:
+      securityContext:
+        runAsNonRoot: true
+#if( $framework.contains("QUARKUS"))
+        runAsUser: 185
+#else
+        runAsUser: 1000
+#end
+        fsGroup: 0
+      containers:
+        - name: ${artifactId}
+          # Built from src/main/docker/Dockerfile.jvm — push it somewhere your cluster can pull.
+          image: camelbee/${artifactId}:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+#if( $interfaces.contains("GRPC"))
+            - name: grpc
+              containerPort: 8199
+#end
+#if( $framework.contains("SPRINGBOOT") && $interfaces.contains("WEBSOCKET"))
+            - name: websocket
+              containerPort: 8299
+#end
+#if( $interfaces.contains("MCP"))
+            - name: mcp
+              containerPort: 8399
+#end
+          envFrom:
+            - configMapRef:
+                name: ${artifactId}-config
+            - secretRef:
+                name: ${artifactId}-secret
+#if( $framework.contains("QUARKUS"))
+          # Quarkus SmallRye Health, rooted at /health by quarkus.smallrye-health.root-path.
+          startupProbe:
+            httpGet:
+              path: /health/started
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+#else
+          # Spring Boot Actuator with management.endpoints.web.base-path set to "/",
+          # so health is /health (not /actuator/health). Running under Kubernetes,
+          # Boot also enables the probe groups /health/liveness and /health/readiness —
+          # switch to those if you want a readiness signal distinct from liveness.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+#end
+          # Matches the memory the black-box compose run needs. JAVA_OPTS in the
+          # ConfigMap sets MaxRAMPercentage=70, so the heap tracks the limit below —
+          # raise both together if you add many interfaces or backends.
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2000m"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+#if($interfaces.contains("FILE") || $backends.contains("FILE"))
+          # The FILE interface/backend reads and writes directories relative to the
+          # JVM working directory. emptyDir keeps the pod stateless; swap in a
+          # PersistentVolumeClaim if files must survive a restart.
+          volumeMounts:
+#if($interfaces.contains("FILE"))
+            - name: inputdir
+#if( $framework.contains("QUARKUS"))
+              mountPath: /deployments/inputdir
+#else
+              mountPath: /workspace/app/inputdir
+#end
+#end
+#if($backends.contains("FILE"))
+            - name: outputdir
+#if( $framework.contains("QUARKUS"))
+              mountPath: /deployments/outputdir
+#else
+              mountPath: /workspace/app/outputdir
+#end
+#end
+      volumes:
+#if($interfaces.contains("FILE"))
+        - name: inputdir
+          emptyDir: {}
+#end
+#if($backends.contains("FILE"))
+        - name: outputdir
+          emptyDir: {}
+#end
+#end

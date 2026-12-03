@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.camelbee</groupId>
+  <artifactId>camelbee-archetype</artifactId>
+  <version>4.2.0</version>
+  <packaging>maven-archetype</packaging>
+
+  <name>camelbee-archetype</name>
+
+  <build>
+    <extensions>
+      <extension>
+        <groupId>org.apache.maven.archetype</groupId>
+        <artifactId>archetype-packaging</artifactId>
+        <version>3.2.1</version>
+      </extension>
+    </extensions>
+
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <artifactId>maven-archetype-plugin</artifactId>
+          <version>3.2.1</version>
+          <configuration>
+            <!-- needed to include .gitignore -->
+            <useDefaultExcludes>false</useDefaultExcludes>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
+  <description>Maven archetype that generates production-ready Apache Camel microservices for Spring Boot and Quarkus</description>
+  <url>https://github.com/camelbee/camelbee-archetype</url>
+
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+    </license>
+  </licenses>
+
+  <scm>
+    <url>https://github.com/camelbee/camelbee-archetype</url>
+    <connection>scm:git:https://github.com/camelbee/camelbee-archetype.git</connection>
+  </scm>
+
+
+</project>

@@ -1,0 +1,37 @@
+## Define macros to get backend details and operations
+## NOTE: every directive below is flush-left (no leading whitespace) on purpose.
+## Velocity gobbles the trailing newline of a directive-only line but NOT its
+## leading whitespace, so indenting these directives would leak that whitespace
+## into the macro's returned string once per #foreach iteration evaluated before
+## a match is found -- invisible for backends near the front of the list, but
+## producing hundreds of leaked characters for backends near the end of a long
+## $backends list (see the LANGCHAIN4JEMBEDDING checkstyle LineLength incident).
+#macro(getBackendDetails $targetBackend)
+#set($result = "")
+#if($backends && $backends != "")
+#set($backendsList = $backends.split(","))
+#set($backendsDetailsList = $backendsDetails.split(","))
+#foreach($element in $backendsList)
+#if($element == $targetBackend)
+#set($index = $foreach.index)
+#set($result = $backendsDetailsList.get($index))
+#break
+#end
+#end
+#end
+$!result.trim()#end
+##
+#macro(getBackendOperations $targetBackend)
+#set($result = "")
+#if($backends && $backends != "")
+#set($backendsList = $backends.split(","))
+#set($backendsOperationsList = $backendsOperations.split(","))
+#foreach($element in $backendsList)
+#if($element == $targetBackend)
+#set($index = $foreach.index)
+#set($result = $backendsOperationsList.get($index))
+#break
+#end
+#end
+#end
+$!result.trim()#end

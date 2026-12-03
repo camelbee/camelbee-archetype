@@ -1,0 +1,29 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <ns2:CreatePurchase xmlns:ns2="http://www.camelbee.io/purchases/">
+    
+    <Purchase>
+        <id></id>
+        <salesChannel>ONLINE</salesChannel>
+        <status>PENDING</status>
+        <items>
+            <item>
+                <id></id>
+                <productId>70-4</productId>
+                <productName>Product70-4</productName>
+                <quantity>1</quantity>
+                <price>10.2</price>
+            </item>
+            <item>
+                <id></id>
+                <productId>70-3</productId>
+                <productName>Product70-3</productName>
+                <quantity>2</quantity>
+                <price>15.3</price>
+            </item>
+        </items>
+    </Purchase>
+
+    </ns2:CreatePurchase>
+  </soap:Body>
+</soap:Envelope>

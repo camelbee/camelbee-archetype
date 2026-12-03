@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+replaceorder,,,"replaceorder-interface-noorderitems-error-400-request.xml","xml","779d2950-7f02-440a-a4a3-b36b82ec6c29","PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8T3JkZXI+CiAgICA8aWQ+OTwvaWQ+CiAgICA8c2FsZXNDaGFubmVsPk9OTElORTwvc2FsZXNDaGFubmVsPgogICAgPHN0YXR1cz5QZW5kaW5nPC9zdGF0dXM+CjwvT3JkZXI+Cg=="

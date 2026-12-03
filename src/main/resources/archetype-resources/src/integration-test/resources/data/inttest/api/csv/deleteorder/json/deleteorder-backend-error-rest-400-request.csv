@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-rest-400-request.json","json","9d47cfe5-4bf3-41a3-abcf-9249e6b3fae4","ewogICJpZCIgOiAiNSIsCiAgInNhbGVzQ2hhbm5lbCIgOiAiT05MSU5FIgp9"

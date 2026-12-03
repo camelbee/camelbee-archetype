@@ -1,0 +1,9 @@
+## Exact-token FTP presence flags.
+## $interfaces / $backends are raw comma-separated strings, so a plain
+## .contains("FTP") is a substring check that also matches SFTP — an SFTP-only
+## project would wrongly activate FTP-only template blocks. These flags match
+## the FTP token exactly (start/end of string or comma-delimited).
+## SFTP needs no flag: no other supported token contains "SFTP" as a substring.
+## Same fix as the exact-token techList matching in archetype-post-generate.groovy.
+#set($hasFtpInterface = $interfaces.matches("(.*,)?FTP(,.*)?"))
+#set($hasFtpBackend = $backends.matches("(.*,)?FTP(,.*)?"))

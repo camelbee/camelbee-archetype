@@ -1,0 +1,15 @@
+{
+  "eventType" : "REPLACEORDER",
+  "transactionId" : "558e6de3-5e08-4fa0-821e-0b6cdbe143b9",
+  "requestId" : "dab504dc-813a-4510-a54f-97c966f34b10",
+  "timestamp" : "2026-01-28T20:32:09.714697+01:00",
+  "salesChannel" : "ONLINE",
+  "page" : 1,
+  "pageSize" : 20,
+  "id" : "9",
+  "order" : {
+    "id" : "9",
+    "salesChannel" : "ONLINE",
+    "status" : "Pending"
+  }
+}

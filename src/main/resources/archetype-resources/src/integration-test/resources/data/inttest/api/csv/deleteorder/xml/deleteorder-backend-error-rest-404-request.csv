@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-rest-404-request.xml","xml","6911185b-f4f0-4435-b3e2-0720fc148b63","PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiIHN0YW5kYWxvbmU9InllcyI/Pgo8T3JkZXI+CiAgICA8aWQ+NjwvaWQ+CiAgICA8c2FsZXNDaGFubmVsPk9OTElORTwvc2FsZXNDaGFubmVsPgo8L09yZGVyPgo="

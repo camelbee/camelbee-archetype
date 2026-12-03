@@ -1,0 +1,378 @@
+{
+  "name" : "default",
+  "modelVersion" : "9.1",
+  "type" : "BDB",
+  "storePath" : "/qpid-broker-j/work/messages",
+  "storeUnderfullSize" : "0",
+  "storeOverfullSize" : "0",
+  "context" : {
+    "qpid.broker.bdbCommiterNotifyThreshold" : "8",
+    "qpid.broker.bdbCommiterWaitTimeout" : "500",
+    "queue.defaultMaximumQueueDepthMessages" : "1000",
+    "queue.defaultMaximumQueueDepthBytes" : "1048576"
+  },
+  "exchanges" : [ {
+    "name" : "amq.direct",
+    "type" : "direct"
+  }, {
+    "name" : "amq.fanout",
+    "type" : "fanout"
+  }, {
+    "name" : "amq.match",
+    "type" : "headers"
+  }, {
+    "name" : "amq.topic",
+    "type" : "topic"
+  }, {
+    "name" : "request.QUEUE1",
+    "type" : "topic",
+    "durable" : true,
+    "durableBindings" : [ {
+      "arguments" : { },
+      "destination" : "QUEUE1",
+      "bindingKey" : "#"
+    } ],
+    "unroutableMessageBehaviour" : "REJECT"
+  } ],
+  "queues" : [ {
+    "name" : "${serviceName.toLowerCase()}-southbound-createorder-queue",
+    "type" : "standard",
+    "durable" : true,
+    "maximumQueueDepthBytes" : 6144000,
+    "maximumQueueDepthMessages" : 6000,
+    "messageDurability" : "ALWAYS",
+    "overflowPolicy" : "REJECT"
+  }, {
+    "name" : "${serviceName.toLowerCase()}-southbound-deleteorder-queue",
+    "type" : "standard",
+    "durable" : true,
+    "maximumQueueDepthBytes" : 6144000,
+    "maximumQueueDepthMessages" : 6000,
+    "messageDurability" : "ALWAYS",
+    "overflowPolicy" : "REJECT"
+  }, {
+    "name" : "${serviceName.toLowerCase()}-southbound-replaceorder-queue",
+    "type" : "standard",
+    "durable" : true,
+    "maximumQueueDepthBytes" : 6144000,
+    "maximumQueueDepthMessages" : 6000,
+    "messageDurability" : "ALWAYS",
+    "overflowPolicy" : "REJECT"
+  }, {
+    "name" : "${serviceName.toLowerCase()}-southbound-updateorder-queue",
+    "type" : "standard",
+    "durable" : true,
+    "maximumQueueDepthBytes" : 6144000,
+    "maximumQueueDepthMessages" : 6000,
+    "messageDurability" : "ALWAYS",
+    "overflowPolicy" : "REJECT"
+  }, {
+    "name" : "DLQ_createorder_queue",
+    "type" : "standard",
+    "durable" : true,
+    "messageDurability" : "ALWAYS"
+  }, {
+    "name" : "DLQ_createordersbatch_queue",
+    "type" : "standard",
+    "durable" : true,
+    "messageDurability" : "ALWAYS"
+  }, {
+    "name" : "DLQ_deleteorder_queue",
+    "type" : "standard",
+    "durable" : true,
+    "messageDurability" : "ALWAYS"
+  }, {
+    "name" : "DLQ_replaceorder_queue",
+    "type" : "standard",
+    "durable" : true,
+    "messageDurability" : "ALWAYS"
+  }, {
+    "name" : "DLQ_updateorder_queue",
+    "type" : "standard",
+    "durable" : true,
+    "messageDurability" : "ALWAYS"
+  },
+
+
+    {
+      "name" : "${serviceName.toLowerCase()}-northbound-createorder-queue-json",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_createorder_queue",
+        "destinationType": "queue"
+      }
+    }, {
+      "name" : "${serviceName.toLowerCase()}-northbound-createorder-queue-xml",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_createorder_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-createorder-queue-avro",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_createorder_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-createorder-queue-proto",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_createorder_queue",
+        "destinationType": "queue"
+      }
+    } ,
+
+
+
+    {
+      "name" : "${serviceName.toLowerCase()}-northbound-createordersbatch-queue-json",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_createordersbatch_queue",
+        "destinationType": "queue"
+      }
+    }, {
+      "name" : "${serviceName.toLowerCase()}-northbound-createordersbatch-queue-xml",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_createordersbatch_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-createordersbatch-queue-avro",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_createordersbatch_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-createordersbatch-queue-proto",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_createordersbatch_queue",
+        "destinationType": "queue"
+      }
+    },
+
+
+
+
+
+    {
+      "name" : "${serviceName.toLowerCase()}-northbound-deleteorder-queue-json",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_deleteorder_queue",
+        "destinationType": "queue"
+      }
+    }, {
+      "name" : "${serviceName.toLowerCase()}-northbound-deleteorder-queue-xml",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_deleteorder_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-deleteorder-queue-avro",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_deleteorder_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-deleteorder-queue-proto",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_deleteorder_queue",
+        "destinationType": "queue"
+      }
+    },
+
+
+
+
+    {
+      "name" : "${serviceName.toLowerCase()}-northbound-replaceorder-queue-json",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_replaceorder_queue",
+        "destinationType": "queue"
+      }
+    }, {
+      "name" : "${serviceName.toLowerCase()}-northbound-replaceorder-queue-xml",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_replaceorder_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-replaceorder-queue-avro",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_replaceorder_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-replaceorder-queue-proto",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_replaceorder_queue",
+        "destinationType": "queue"
+      }
+    },
+
+
+    {
+      "name" : "${serviceName.toLowerCase()}-northbound-updateorder-queue-json",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_updateorder_queue",
+        "destinationType": "queue"
+      }
+    }, {
+      "name" : "${serviceName.toLowerCase()}-northbound-updateorder-queue-xml",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_updateorder_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-updateorder-queue-avro",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_updateorder_queue",
+        "destinationType": "queue"
+      }
+    } , {
+      "name" : "${serviceName.toLowerCase()}-northbound-updateorder-queue-proto",
+      "type" : "standard",
+      "durable" : true,
+      "maximumQueueDepthBytes" : 6144000,
+      "maximumQueueDepthMessages" : 6000,
+      "messageDurability" : "ALWAYS",
+      "overflowPolicy" : "REJECT",
+      "maximumDeliveryAttempts": 5,
+      "alternateBinding": {
+        "destination": "DLQ_updateorder_queue",
+        "destinationType": "queue"
+      }
+    }
+
+  ]
+}

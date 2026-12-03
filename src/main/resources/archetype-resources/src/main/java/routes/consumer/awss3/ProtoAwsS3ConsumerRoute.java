@@ -1,0 +1,179 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "AWSS3")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+package ${package}.routes.consumer.awss3;
+
+import java.time.format.DateTimeFormatter;
+import java.time.LocalDateTime;
+import org.apache.camel.builder.RouteBuilder;
+import org.apache.camel.component.aws2.s3.AWS2S3Constants;
+import org.camelbee.config.CamelBeeRouteConfigurer;
+import ${package}.exception.GenericExceptionHandler;
+#if($interfaceOperations.contains("CRB"))
+import ${package}.mapper.api.ProtoOrderMapper;
+#end
+
+import ${package}.utils.ExchangeHelper;
+
+#if( $framework.equals("SPRINGBOOT"))
+import org.springframework.stereotype.Component;
+#elseif( $framework.equals("QUARKUS"))
+import jakarta.enterprise.context.ApplicationScoped;
+#end
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.camel.Exchange;
+
+/**
+ * Protobuf AwsS3 Listener Route.
+ *
+ * @author camelbee
+ */
+#if( $framework.equals("SPRINGBOOT"))
+  @Component
+#elseif( $framework.equals("QUARKUS"))
+  @ApplicationScoped
+#end
+@RequiredArgsConstructor
+@Slf4j
+public class ProtoAwsS3ConsumerRoute extends RouteBuilder {
+
+  final CamelBeeRouteConfigurer camelBeeRouteConfigurer;
+  final GenericExceptionHandler genericExceptionHandler;
+#if($interfaceOperations.contains("CRB"))
+  final ProtoOrderMapper protoOrderMapper;
+#end
+
+  /**
+   * Helper method to check if S3 key starts with a prefix.
+   */
+  private boolean s3KeyStartsWith(Exchange exchange, String prefix) {
+    String key = exchange.getIn().getHeader("CamelAwsS3Key", String.class);
+    return key != null && key.startsWith(prefix);
+  }
+
+  @Override
+  public void configure() throws Exception {
+
+    camelBeeRouteConfigurer.configureRoute(this);
+    errorHandler(genericExceptionHandler.appErrorHandler());
+
+    // CPD-OFF
+    // @formatter:off
+    from("aws2-s3://{{${serviceName.toLowerCase()}.northbound-events-bucket}}"
+        + "?prefix=proto/&moveAfterRead=true"
+        + "&destinationBucket={{${serviceName.toLowerCase()}.northbound-events-bucket}}"
+        + "&destinationBucketPrefix=processed/proto/&autoCreateBucket=false")
+        .routeId("protoAwsS3ConsumerRoute")
+        .setProperty(AWS2S3Constants.BUCKET_NAME, header(AWS2S3Constants.BUCKET_NAME))
+        .setProperty(AWS2S3Constants.KEY, header(AWS2S3Constants.KEY))
+        .process(e -> {
+          String key = e.getIn().getHeader("CamelAwsS3Key", String.class);
+          e.setProperty("CamelAwsS3Key", key);
+          String transactionId = ExchangeHelper.extractTransactionId(key);
+          e.getIn().setHeader("transactionId", transactionId);
+        })
+        .doTry()
+        .choice()
+#if($interfaceOperations.contains("CRB"))
+        .when(e -> s3KeyStartsWith(e, "proto/createordersbatch"))
+        .unmarshal().protobuf("${package}.model.api.proto.Orders")
+        .process(e -> {
+          e.getIn().setBody(protoOrderMapper.protoToDomainOrders(
+              e.getIn().getBody(${package}.model.api.proto.Orders.class).getOrderList()));
+        })
+        .to("direct:centralCreateOrdersBatch")
+#end
+#if($interfaceOperations.contains("CRO"))
+        .when(e -> s3KeyStartsWith(e, "proto/createorder"))
+        .convertBodyTo(byte[].class)
+        .unmarshal().protobuf(${package}.model.api.proto.Order.getDefaultInstance())
+          .convertBodyTo(${package}.model.domain.Order.class)
+          .to("direct:centralCreateOrder")
+#end
+#if($interfaceOperations.contains("REO"))
+        .when(e -> s3KeyStartsWith(e, "proto/replaceorder"))
+        .convertBodyTo(byte[].class)
+        .unmarshal().protobuf(${package}.model.api.proto.Order.getDefaultInstance())
+          .process(e -> {
+            var order = e.getIn().getBody(${package}.model.api.proto.Order.class);
+
+            var headers = e.getIn().getHeaders();
+            headers.put("id", order.getId());
+            headers.put("salesChannel", order.getSalesChannel());
+
+          })
+          .convertBodyTo(${package}.model.domain.Order.class)
+          .to("direct:centralReplaceOrder")
+#end
+#if($interfaceOperations.contains("UPO"))
+        .when(e -> s3KeyStartsWith(e, "proto/updateorder"))
+        .convertBodyTo(byte[].class)
+        .unmarshal().protobuf(${package}.model.api.proto.Order.getDefaultInstance())
+          .process(e -> {
+            var order = e.getIn().getBody(${package}.model.api.proto.Order.class);
+
+            var headers = e.getIn().getHeaders();
+            headers.put("id", order.getId());
+            headers.put("salesChannel", order.getSalesChannel());
+
+          })
+          .convertBodyTo(${package}.model.domain.Order.class)
+          .to("direct:centralUpdateOrder")
+#end
+#if($interfaceOperations.contains("DEO"))
+        .when(e -> s3KeyStartsWith(e, "proto/deleteorder"))
+        .convertBodyTo(byte[].class)
+        .unmarshal().protobuf(${package}.model.api.proto.Order.getDefaultInstance())
+          .process(e -> {
+            var order = e.getIn().getBody(${package}.model.api.proto.Order.class);
+            var headers = e.getIn().getHeaders();
+            headers.put("id", order.getId());
+            headers.put("salesChannel", order.getSalesChannel());
+
+            e.getIn().setBody(${package}.model.domain.Order.builder()
+                .id(order.getId())
+                .salesChannel(order.getSalesChannel())
+                .build());
+          })
+          .convertBodyTo(${package}.model.domain.Order.class)
+          .to("direct:centralDeleteOrder")
+#end
+        .otherwise()
+        .throwException(new RuntimeException("Unknown event type from the S3 key of the protobuf file."))
+        .end()
+        .process(exchange -> {
+          String originalKey = exchange.getProperty("CamelAwsS3Key", String.class);
+          String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS"));
+
+          String successMessage = "Proto S3 file processed successfully-%s".formatted(originalKey);
+          String newFileName = "%s-%s-SUCCESS".formatted(originalKey, timestamp);
+
+          exchange.getIn().setBody(successMessage);
+          exchange.getIn().setHeader(Exchange.FILE_NAME, newFileName);
+        })
+        .endDoTry()
+        .doCatch(Exception.class)
+        .process(exchange -> {
+          String originalKey = exchange.getProperty("CamelAwsS3Key", String.class);
+          Exception cause = exchange.getProperty(Exchange.EXCEPTION_CAUGHT, Exception.class);
+          String errorMessage = "Error while processing proto S3 file-,%s,%s".formatted(
+              originalKey,
+              cause != null ? cause.getLocalizedMessage().replaceAll("[\\r\\n]", "") : "Unknown error"
+          );
+          String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS"));
+          String errorFileName = "%s-%s-ERROR".formatted(originalKey, timestamp);
+          exchange.getIn().setBody(errorMessage);
+          exchange.getIn().setHeader(Exchange.FILE_NAME, errorFileName);
+        })
+        .end()
+        .setHeader(AWS2S3Constants.BUCKET_NAME, exchangeProperty(AWS2S3Constants.BUCKET_NAME))
+        .setHeader(AWS2S3Constants.KEY, exchangeProperty(AWS2S3Constants.KEY));
+    // @formatter:on
+
+  }
+}

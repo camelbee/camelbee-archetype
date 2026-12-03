@@ -1,0 +1,448 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "SOAP")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="OrderService" targetNamespace="http://www.camelbee.io/orders/"
+  xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:tns="http://www.camelbee.io/orders/"
+  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/">
+  <wsdl:types>
+    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://www.camelbee.io/orders/"
+      attributeFormDefault="unqualified" elementFormDefault="unqualified"
+      targetNamespace="http://www.camelbee.io/orders/">
+
+#if($interfaceOperations.contains("LSO"))
+      <xs:element name="ListOrders" type="tns:ListOrders"/>
+#end
+#if($interfaceOperations.contains("GEO"))
+      <xs:element name="GetOrder" type="tns:GetOrder"/>
+#end
+#if($interfaceOperations.contains("CRO"))
+      <xs:element name="CreateOrder" type="tns:CreateOrder"/>
+#end
+#if($interfaceOperations.contains("CRB"))
+      <xs:element name="CreateOrdersBatch" type="tns:CreateOrdersBatch"/>
+#end
+#if($interfaceOperations.contains("UPO"))
+      <xs:element name="UpdateOrder" type="tns:UpdateOrder"/>
+#end
+#if($interfaceOperations.contains("REO"))
+      <xs:element name="ReplaceOrder" type="tns:ReplaceOrder"/>
+#end
+#if($interfaceOperations.contains("DEO"))
+      <xs:element name="DeleteOrder" type="tns:DeleteOrder"/>
+#end
+#if($interfaceOperations.contains("LSO"))
+      <xs:element name="ListOrdersResponse" type="tns:ListOrdersResponse"/>
+#end
+#if($interfaceOperations.contains("GEO"))
+      <xs:element name="GetOrderResponse" type="tns:GetOrderResponse"/>
+#end
+#if($interfaceOperations.contains("CRO"))
+      <xs:element name="CreateOrderResponse" type="tns:CreateOrderResponse"/>
+#end
+#if($interfaceOperations.contains("CRB"))
+      <xs:element name="CreateOrdersBatchResponse" type="tns:CreateOrdersBatchResponse"/>
+#end
+#if($interfaceOperations.contains("UPO"))
+      <xs:element name="UpdateOrderResponse" type="tns:UpdateOrderResponse"/>
+#end
+#if($interfaceOperations.contains("REO"))
+      <xs:element name="ReplaceOrderResponse" type="tns:ReplaceOrderResponse"/>
+#end
+#if($interfaceOperations.contains("DEO"))
+      <xs:element name="DeleteOrderResponse" type="tns:DeleteOrderResponse"/>
+#end
+      <xs:element name="Error" type="tns:Error"/>
+
+      <xs:complexType name="order">
+        <xs:sequence>
+          <xs:element name="id" type="xs:string"/>
+          <xs:element name="salesChannel" type="xs:string"/>
+          <xs:element name="status" type="xs:string"/>
+          <xs:element name="orderDate" type="xs:date"/>
+          <xs:element name="lastUpdateTimestamp" type="xs:dateTime"/>
+          <xs:element name="items" type="tns:orderItemList"/>
+        </xs:sequence>
+      </xs:complexType>
+
+      <xs:complexType name="orderItem">
+        <xs:sequence>
+          <xs:element name="id" type="xs:string"/>
+          <xs:element name="productId" type="xs:string"/>
+          <xs:element name="productName" type="xs:string"/>
+          <xs:element name="quantity" type="xs:int"/>
+          <xs:element name="price" type="xs:decimal"/>
+        </xs:sequence>
+      </xs:complexType>
+
+      <xs:complexType name="orderItemList">
+        <xs:sequence>
+          <xs:element name="item" type="tns:orderItem" maxOccurs="unbounded" minOccurs="0"/>
+        </xs:sequence>
+      </xs:complexType>
+
+#if($interfaceOperations.contains("LSO"))
+      <xs:complexType name="ListOrders">
+        <xs:sequence>
+          <xs:element name="salesChannel" type="xs:string"/>
+          <xs:element name="page" type="xs:int"/>
+          <xs:element name="pageSize" type="xs:int"/>
+          <xs:element name="cursor" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ListOrdersResponse">
+        <xs:sequence>
+          <xs:element maxOccurs="unbounded" minOccurs="0" name="return" type="tns:order"/>
+          <xs:element name="totalPages" type="xs:int"/>
+          <xs:element name="totalOrders" type="xs:int"/>
+          <xs:element name="nextCursor" type="xs:string" minOccurs="0"/>
+        </xs:sequence>
+      </xs:complexType>
+#end
+
+#if($interfaceOperations.contains("GEO"))
+      <xs:complexType name="GetOrder">
+        <xs:sequence>
+          <xs:element name="id" type="xs:string"/>
+          <xs:element name="salesChannel" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="GetOrderResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+#end
+
+#if($interfaceOperations.contains("CRO"))
+      <xs:complexType name="CreateOrder">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="Order" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="CreateOrderResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+#end
+
+#if($interfaceOperations.contains("CRB"))
+      <xs:complexType name="CreateOrdersBatch">
+        <xs:sequence>
+          <xs:element maxOccurs="unbounded" minOccurs="0" name="Order" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="CreateOrdersBatchResponse">
+        <xs:sequence>
+          <xs:element maxOccurs="unbounded" minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+#end
+
+#if($interfaceOperations.contains("UPO"))
+      <xs:complexType name="UpdateOrder">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="Order" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="UpdateOrderResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+#end
+
+#if($interfaceOperations.contains("REO"))
+      <xs:complexType name="ReplaceOrder">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="Order" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ReplaceOrderResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+#end
+
+#if($interfaceOperations.contains("DEO"))
+      <xs:complexType name="DeleteOrder">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="id" type="xs:string"/>
+          <xs:element name="salesChannel" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="DeleteOrderResponse">
+        <xs:sequence/>
+      </xs:complexType>
+#end
+
+      <xs:complexType name="Error">
+        <xs:sequence>
+          <xs:element name="code" type="xs:string"/>
+          <xs:element name="message" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+
+    </xs:schema>
+  </wsdl:types>
+
+#if($interfaceOperations.contains("GEO"))
+  <wsdl:message name="GetOrder">
+    <wsdl:part name="parameters" element="tns:GetOrder"/>
+  </wsdl:message>
+  <wsdl:message name="GetOrderResponse">
+    <wsdl:part name="parameters" element="tns:GetOrderResponse"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("CRO"))
+  <wsdl:message name="CreateOrder">
+    <wsdl:part name="parameters" element="tns:CreateOrder"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("CRB"))
+  <wsdl:message name="CreateOrdersBatch">
+    <wsdl:part name="parameters" element="tns:CreateOrdersBatch"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("DEO"))
+  <wsdl:message name="DeleteOrder">
+    <wsdl:part name="parameters" element="tns:DeleteOrder"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("UPO"))
+  <wsdl:message name="UpdateOrder">
+    <wsdl:part name="parameters" element="tns:UpdateOrder"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("REO"))
+  <wsdl:message name="ReplaceOrder">
+    <wsdl:part name="parameters" element="tns:ReplaceOrder"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("LSO"))
+  <wsdl:message name="ListOrders">
+    <wsdl:part name="parameters" element="tns:ListOrders"/>
+  </wsdl:message>
+  <wsdl:message name="ListOrdersResponse">
+    <wsdl:part name="parameters" element="tns:ListOrdersResponse"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("CRO"))
+  <wsdl:message name="CreateOrderResponse">
+    <wsdl:part name="parameters" element="tns:CreateOrderResponse"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("CRB"))
+  <wsdl:message name="CreateOrdersBatchResponse">
+    <wsdl:part name="parameters" element="tns:CreateOrdersBatchResponse"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("UPO"))
+  <wsdl:message name="UpdateOrderResponse">
+    <wsdl:part name="parameters" element="tns:UpdateOrderResponse"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("REO"))
+  <wsdl:message name="ReplaceOrderResponse">
+    <wsdl:part name="parameters" element="tns:ReplaceOrderResponse"/>
+  </wsdl:message>
+#end
+
+#if($interfaceOperations.contains("DEO"))
+  <wsdl:message name="DeleteOrderResponse">
+    <wsdl:part name="parameters" element="tns:DeleteOrderResponse"/>
+  </wsdl:message>
+#end
+
+  <wsdl:message name="Error">
+    <wsdl:part name="fault" element="tns:Error"/>
+  </wsdl:message>
+
+  <wsdl:portType name="OrderService">
+#if($interfaceOperations.contains("LSO"))
+    <wsdl:operation name="ListOrders">
+      <wsdl:input name="ListOrders" message="tns:ListOrders"/>
+      <wsdl:output name="ListOrdersResponse" message="tns:ListOrdersResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("GEO"))
+    <wsdl:operation name="GetOrder">
+      <wsdl:input name="GetOrder" message="tns:GetOrder"/>
+      <wsdl:output name="GetOrderResponse" message="tns:GetOrderResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("CRO"))
+    <wsdl:operation name="CreateOrder">
+      <wsdl:input name="CreateOrder" message="tns:CreateOrder"/>
+      <wsdl:output name="CreateOrderResponse" message="tns:CreateOrderResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("CRB"))
+    <wsdl:operation name="CreateOrdersBatch">
+      <wsdl:input name="CreateOrdersBatch" message="tns:CreateOrdersBatch"/>
+      <wsdl:output name="CreateOrdersBatchResponse" message="tns:CreateOrdersBatchResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("UPO"))
+    <wsdl:operation name="UpdateOrder">
+      <wsdl:input name="UpdateOrder" message="tns:UpdateOrder"/>
+      <wsdl:output name="UpdateOrderResponse" message="tns:UpdateOrderResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("REO"))
+    <wsdl:operation name="ReplaceOrder">
+      <wsdl:input name="ReplaceOrder" message="tns:ReplaceOrder"/>
+      <wsdl:output name="ReplaceOrderResponse" message="tns:ReplaceOrderResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("DEO"))
+    <wsdl:operation name="DeleteOrder">
+      <wsdl:input name="DeleteOrder" message="tns:DeleteOrder"/>
+      <wsdl:output name="DeleteOrderResponse" message="tns:DeleteOrderResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+#end
+  </wsdl:portType>
+
+  <wsdl:binding name="OrderServiceSoapBinding" type="tns:OrderService">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+#if($interfaceOperations.contains("LSO"))
+    <wsdl:operation name="ListOrders">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="ListOrders">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ListOrdersResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("GEO"))
+    <wsdl:operation name="GetOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="GetOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="GetOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("CRO"))
+    <wsdl:operation name="CreateOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="CreateOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="CreateOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("CRB"))
+    <wsdl:operation name="CreateOrdersBatch">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="CreateOrdersBatch">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="CreateOrdersBatchResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("UPO"))
+    <wsdl:operation name="UpdateOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="UpdateOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="UpdateOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("REO"))
+    <wsdl:operation name="ReplaceOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="ReplaceOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ReplaceOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+#end
+
+#if($interfaceOperations.contains("DEO"))
+    <wsdl:operation name="DeleteOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="DeleteOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="DeleteOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+#end
+  </wsdl:binding>
+
+  <wsdl:service name="OrderService">
+    <wsdl:port name="OrderServicePort" binding="tns:OrderServiceSoapBinding">
+      <soap:address location="http://www.camelbee.io/orders"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

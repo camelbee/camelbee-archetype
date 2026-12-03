@@ -1,0 +1,33 @@
+archetype/
+target/
+AI/
+
+!**/src/main/**/target/
+!**/src/test/**/target/
+**/META-INF/resources/**/Build/
+**/META-INF/resources/**/TemplateData/
+.gradle
+
+# STS #
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# IntelliJ IDEA #
+.idea
+*.iws
+*.iml
+*.ipr
+.DS_Store
+
+
+# VS Code #
+.vscode/
+
+# Test generation outputs (never committed)
+archetypeClaudeCodeTests/
+archetypeTest/scenario*/

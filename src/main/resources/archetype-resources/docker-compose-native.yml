@@ -1,0 +1,225 @@
+#parse("/__docker_compose_helper.vm")
+#if($hasAnyTestContainerDockerService)
+# Include the backend services
+include:
+  - path: src/integration-test/resources/compose-backends.yml
+#end
+
+services:
+  # ... dockerized microservice
+  ${artifactId}:
+    build:
+      context: .
+      dockerfile: src/main/docker/Dockerfile.native
+    image: camelbee/${artifactId}
+    ports:
+      - 8080:8080
+#if( $interfaces.contains("GRPC"))
+      - 8199:8199
+#end
+    restart: unless-stopped
+    environment:
+      # CamelBee Debugger UI (enabled for local development)
+      CAMELBEE_NOTIFIER_ENABLED: true
+      CAMELBEE_ROUTE_CONFIGURER_ENABLED: true
+      CAMELBEE_CONTEXT_ENABLED: true
+      CAMELBEE_TRACER_ENABLED: true
+      CAMELBEE_LOGGING_ENABLED: true
+      # CamelBee UI login — OFF in this file, ON everywhere else. This is the LOCAL DEBUG
+      # STACK (dev credentials, test doubles, published localhost ports), not a deployment
+      # artifact, so the UI opens without a login and `/cb-debug` stays a single command.
+      # `application.yml` keeps auth ENABLED — do NOT copy this line into it, and do not run
+      # this file on a host anyone else can reach (the CamelBee API is not read-only).
+      # To exercise the real login for one run:
+      #   CAMELBEE_AUTH_ENABLED=true CAMELBEE_PASSWORD=my-secret docker compose -f docker-compose-native.yml up -d
+      CAMELBEE_AUTH_ENABLED: ${symbol_dollar}{CAMELBEE_AUTH_ENABLED:-false}
+      CAMELBEE_USERNAME: ${symbol_dollar}{CAMELBEE_USERNAME:-camelbee}
+      CAMELBEE_PASSWORD: ${symbol_dollar}{CAMELBEE_PASSWORD:-}
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") ||  $interfaces.contains("JPA") || $backends.contains("JPA"))
+#if($interfacesDetails.contains("MARIADB") || $backendsDetails.contains("MARIADB"))
+      JDBC_MARIADB_URL: jdbc:mariadb://mariadb:3306/CAMELBEE_DATABASE
+#end
+#if($interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+      JDBC_ORACLE_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+#end
+#if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("POSTGRESQL"))
+      JDBC_POSTGRESQL_URL: jdbc:postgresql://postgresql:5432/CAMELBEE_DATABASE
+#end
+#if($interfacesDetails.contains("MYSQL") || $backendsDetails.contains("MYSQL"))
+      JDBC_MYSQL_URL: jdbc:mysql://mysql:3307/CAMELBEE_DATABASE
+#end
+#if($interfacesDetails.contains("MSSQL") || $backendsDetails.contains("MSSQL"))
+      JDBC_MSSQL_URL: jdbc:sqlserver://mssql:1433;databaseName=CAMELBEE_DATABASE;encrypt=false;ansiWarnings=true
+#end
+#if($interfacesDetails.contains("DB2") || $backendsDetails.contains("DB2"))
+      JDBC_DB2_URL: jdbc:db2://db2:50000/CAMELDB
+#end
+#end
+#if( $interfaces.contains("JMS") || $backends.contains("JMS"))
+      JMS_URL: tcp://artemis:61616
+#end
+#if( $interfaces.contains("AMQP") || $backends.contains("AMQP"))
+      AMQP_URL: amqp://qpid-broker:5672?amqp.saslMechanisms=PLAIN
+#end
+#if( $interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ"))
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+      MQTT_URL: tcp://mosquitto:1883
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB") || $interfaces.contains("AWSS3") || $backends.contains("AWSS3") || $backends.contains("AWSSNS"))
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY: test
+      AWS_SECRET_KEY: test
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS"))
+      AWS_SQS_ENDPOINT_URL: http://localstack:4566
+#end
+#if( $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+      AWS_DYNAMODB_ENDPOINT_URL: http://localstack:4566
+#end
+#if( $backends.contains("AWSSNS"))
+      AWS_SNS_ENDPOINT_URL: http://localstack:4566
+#end
+#if( $interfaces.contains("AWSS3") || $backends.contains("AWSS3"))
+      AWS_S3_ENDPOINT_URL: http://localstack:4566
+#end
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+      MONGODB_URI: mongodb://root:example@mongodb:27017/camelbee?authSource=admin
+      MONGODB_DATABASE: camelbee
+#end
+#if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+      CASSANDRA_CONTACT_POINTS: cassandra
+      CASSANDRA_PORT: 9042
+      CASSANDRA_KEYSPACE: camelbee_database
+      CASSANDRA_LOCAL_DATACENTER: datacenter1
+      CASSANDRA_USERNAME: cassandra
+      CASSANDRA_PASSWORD: cassandra
+#end
+#if( $backends.contains("REST"))
+      BACKEND_REST_URL: http://wiremock:8080
+#end
+#if( $backends.contains("SOAP"))
+      BACKEND_SOAP_URL: http://wiremock:8080
+#end
+#if( $interfaces.contains("SOAP"))
+      ORDER_SOAP_URL: /order-soap-service/v1
+#end
+#if( $interfaces.contains("GRPC"))
+      BACKEND_GRPC_URL: wiremock:8080
+#end
+#if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
+      CAMELBEE_SECURITY_JWT_ISSUER: http://keycloak:8080/realms/camelbee
+      CAMELBEE_SECURITY_JWKS_URL: http://keycloak:8080/realms/camelbee/protocol/openid-connect/certs
+#end
+
+#if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
+      # Kafka
+      KAFKA_URL: broker:29092
+#end
+      CAMEL_THREADS_VIRTUAL_ENABLED: "true"
+      QUARKUS_HTTP_HOST: 0.0.0.0
+
+#if($hasAnyTestContainerDockerService)
+    depends_on:
+#if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
+      keycloak:
+        condition: service_started
+#end
+#if( $backends.contains("REST") || $backends.contains("SOAP") || $backends.contains("GRPC"))
+      wiremock:
+        condition: service_started
+#end
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") ||  $interfaces.contains("JPA") || $backends.contains("JPA"))
+#if($interfacesDetails.contains("MARIADB") || $backendsDetails.contains("MARIADB"))
+      mariadb:
+        condition: service_healthy
+      flyway-mariadb:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+      oracle:
+        condition: service_healthy
+      flyway-oracle:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("MARIADB"))
+      postgresql:
+        condition: service_healthy
+      flyway-postgresql:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("MYSQL") || $backendsDetails.contains("MYSQL"))
+      mysql:
+        condition: service_healthy
+      flyway-mysql:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("MSSQL") || $backendsDetails.contains("MSSQL"))
+      mssql:
+        condition: service_healthy
+      flyway-mssql:
+        condition: service_completed_successfully
+#end
+#if($interfacesDetails.contains("DB2") || $backendsDetails.contains("DB2"))
+      db2:
+        condition: service_healthy
+      flyway-db2:
+        condition: service_completed_successfully
+#end
+#end
+#if( $interfaces.contains("JMS") || $backends.contains("JMS"))
+      artemis:
+        condition: service_started
+#end
+#if( $interfaces.contains("AMQP") || $backends.contains("AMQP"))
+      qpid-broker:
+        condition: service_started
+#end
+#if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
+      broker:
+        condition: service_healthy
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+      mosquitto:
+        condition: service_started
+#end
+#if( $interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ"))
+      rabbitmq:
+        condition: service_started
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+      localstack:
+        condition: service_started
+#end
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+      mongodb:
+        condition: service_started
+#end
+#if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+      cassandra-init:
+        condition: service_completed_successfully
+#end
+#end
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 256M
+        reservations:
+          cpus: '1'
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+
+networks:
+  default:
+    name: camelbee_default_network
+    driver: bridge

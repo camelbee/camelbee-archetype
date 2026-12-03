@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+createorder,,,"createorder-backend-error-soap-clienterror-500-request.avro","avro","b7945002-b869-499d-a83a-b98943492fba","AgACDE9OTElORQIOUEVORElORwAAAgQCAAIINzAtNAIWUHJvZHVjdDcwLTQCAgJmZmZmZmYkQAIAAgg3MC0zAhZQcm9kdWN0NzAtMwIEApqZmZmZmS5AAA=="

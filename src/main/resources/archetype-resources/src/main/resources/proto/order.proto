@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package ${package}.model.api.proto;
+
+option java_multiple_files = true;
+option java_outer_classname = "OrderOuterClass";
+
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+
+
+message Orders {
+  repeated Order order = 1;
+}
+
+message Order {
+  string id = 1;
+  string salesChannel = 2;
+  string status = 3;
+  google.type.Date orderDate = 4;
+  google.protobuf.Timestamp lastUpdateTimestamp = 5;
+  repeated OrderItem items = 6;
+
+  enum Status {
+    PENDING = 0;
+    CONFIRMED = 1;
+    PROCESSING = 2;
+    SHIPPED = 3;
+    DELIVERED = 4;
+    COMPLETED = 5;
+    CANCELED = 6;
+    RETURNED = 7;
+    FAILED = 8;
+    ON_HOLD = 9;
+  }
+}
+
+message OrderItem {
+  string id = 1;
+  string productId = 2;
+  string productName = 3;
+  int32 quantity = 4;
+  double price = 5;
+}
+
+message Error {
+  string code = 1;
+  string message = 2;
+}
+
+#if($interfaces.contains("WEBSOCKET") || $interfaces.contains("SSE") || $interfaces.contains("NETTY"))
+enum EventType {
+  CREATEORDER = 0;
+  CREATEORDERSBATCH = 1;
+  UPDATEORDER = 2;
+  DELETEORDER = 3;
+  REPLACEORDER = 4;
+  LISTORDERS = 5;
+  GETORDER = 6;
+}
+
+// ADDED: ResponseStatus enum for consistency
+enum ResponseStatus {
+  SUCCESS = 0;
+  ERROR = 1;
+}
+
+message OrderEvent {
+  EventType eventType = 1;
+  string transactionId = 2;
+  string requestId = 3;
+  google.protobuf.Timestamp timestamp = 4;
+  string salesChannel = 5;
+  int32 page = 6;
+  int32 pageSize = 7;
+  string id = 8;
+  Order order = 9;
+  Orders orders = 10;
+  string cursor = 11;
+}
+
+message OrderEventResponse {
+  string transactionId = 1;
+  string requestId = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  int32 currentPage = 4;
+  int32 totalPages = 5;
+  int32 totalOrders = 6;
+  int32 pageSize = 7;
+  ResponseStatus status = 8;
+  Order order = 9;
+  Orders orders = 10;
+  Error error = 11;
+  string nextCursor = 12;
+}
+#end

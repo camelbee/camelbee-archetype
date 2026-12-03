@@ -1,0 +1,75 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "SSE")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+package ${package}.kafka;
+
+
+#if( $framework.equals("SPRINGBOOT"))
+import org.apache.camel.ProducerTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Flux;
+
+@Service
+public class SseClientService {
+
+  private final ProducerTemplate producerTemplate;
+
+  public SseClientService(ProducerTemplate producerTemplate) {
+    this.producerTemplate = producerTemplate;
+  }
+
+  public void subscribeToSseServer(String sseUrl) {
+    WebClient client = WebClient.create(sseUrl);
+
+    // Subscribe to the SSE stream
+    Flux<String> eventStream = client.get()
+        .uri(sseUrl)
+        .retrieve()
+        .bodyToFlux(String.class);
+
+    // Forward the events to Camel for processing
+    eventStream.subscribe(event -> {
+      producerTemplate.sendBody("direct:sseConsumer", event);
+    });
+  }
+}
+
+#elseif( $framework.equals("QUARKUS"))
+
+import io.smallrye.mutiny.Multi;
+import io.vertx.mutiny.ext.web.client.WebClient;
+import io.vertx.core.json.JsonObject;
+import org.apache.camel.ProducerTemplate;
+
+import javax.enterprise.context.ApplicationScoped;
+import javax.inject.Inject;
+
+@ApplicationScoped
+public class SseClientService {
+
+  @Inject
+  WebClient webClient; // Vert.x WebClient
+
+  @Inject
+  ProducerTemplate producerTemplate;
+
+  public void subscribeToSseServer(String sseUrl) {
+    // Subscribe to the SSE stream using Vert.x WebClient with Mutiny
+    Multi<String> eventStream = webClient.getAbs(sseUrl)
+        .putHeader(HttpHeaders.ACCEPT, "text/event-stream")
+        .sendStream()
+        .onItem().transform(response -> response.bodyAsString());
+
+    // Forward the events to Camel for processing
+    eventStream.subscribe().with(event -> {
+      producerTemplate.sendBody("direct:sseConsumer", event);
+    });
+  }
+}
+
+#end

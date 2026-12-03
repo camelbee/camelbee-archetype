@@ -1,0 +1,283 @@
+#set( $symbol_dollar = '$' )
+name: build
+
+# CI pipeline for ${artifactId} (CamelBee / #if($framework == "QUARKUS")Quarkus#{else}Spring Boot#end).
+# Stage layout: `build` is a fail-fast gate that compiles the project (including the
+# OpenAPI / protobuf / Avro / WSDL code generation) and warms the Maven cache. The four
+# verification jobs then fan out in parallel; each one is self-contained and re-resolves
+# from the warmed cache rather than passing a target/ artifact around.
+# The integration-test and black-box-test jobs need a real Docker daemon for
+# TestContainers. GitHub-hosted ubuntu runners provide one out of the box.
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+#if($framework == "QUARKUS")
+    inputs:
+      native:
+        description: Quarkus native image job
+        type: choice
+        default: skip
+        options:
+          - skip
+          - build-only
+          - build-and-black-box
+#end
+
+concurrency:
+  group: ${symbol_dollar}{{ github.workflow }}-${symbol_dollar}{{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_ARGS: -B -ntp
+  MAVEN_OPTS: -Xmx2g
+
+jobs:
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Make the Maven wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Compile and package
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS clean package -DskipTests
+
+  unit-test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Make the Maven wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Run unit tests
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS test
+
+      - name: Coverage report
+        if: always()
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS jacoco:report
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+          if-no-files-found: warn
+          retention-days: 7
+
+  quality:
+    name: Quality gate
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 30
+    env:
+      # Hoisted to job level so the Sonar step's `if:` can read it — a step cannot
+      # reference its own `env:` block from its `if:` condition.
+      SONAR_TOKEN: ${symbol_dollar}{{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${symbol_dollar}{{ vars.SONAR_HOST_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Sonar needs full history to attribute new code correctly.
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Make the Maven wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Checkstyle, PMD and SpotBugs
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS verify -Pquality -DskipTests
+
+      # Runs only when a SONAR_TOKEN repository secret exists — otherwise skipped silently.
+      - name: SonarQube analysis
+        if: env.SONAR_TOKEN != ''
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS verify sonar:sonar -Pquality -DskipTests
+
+      - name: Upload quality reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            target/checkstyle-result.xml
+            target/pmd.xml
+            target/cpd.xml
+            target/spotbugsXml.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  integration-test:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Make the Maven wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Run integration tests
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS jacoco:prepare-agent failsafe:integration-test failsafe:verify
+
+      # Container logs are the fastest way to diagnose a failed TestContainers run.
+      - name: Dump container logs on failure
+        if: failure()
+        run: |
+          docker ps -a --format 'table {{.Names}}\t{{.Status}}' || true
+          for c in ${symbol_dollar}(docker ps -aq); do
+            echo "----- ${symbol_dollar}(docker inspect --format '{{.Name}}' "${symbol_dollar}c") -----"
+            docker logs --tail 200 "${symbol_dollar}c" 2>&1 || true
+          done
+
+      - name: Upload integration test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-results
+          path: target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  black-box-test:
+    name: Black-box tests
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Make the Maven wrapper executable
+        run: chmod +x ./mvnw
+
+      # The black-box Docker image is built from target/, so the jar must exist first.
+      - name: Package the application
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS package -DskipTests
+
+      - name: Run black-box tests
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS verify -Pblack-box-test
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: |
+          docker ps -a --format 'table {{.Names}}\t{{.Status}}' || true
+          for c in ${symbol_dollar}(docker ps -aq); do
+            echo "----- ${symbol_dollar}(docker inspect --format '{{.Name}}' "${symbol_dollar}c") -----"
+            docker logs --tail 200 "${symbol_dollar}c" 2>&1 || true
+          done
+
+      - name: Upload black-box test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: black-box-test-results
+          path: target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 7
+#if($framework == "QUARKUS")
+
+  # Native compilation is slow (15-30 min) and rarely needed on every push, so the whole
+  # job is opt-in: trigger it from the Actions tab via "Run workflow" and pick
+  # "build-only" or "build-and-black-box" for the `native` input.
+  #
+  # Both steps live in one job on purpose: Dockerfile.native copies `target/*-runner`,
+  # so the native executable and the black-box run must share a workspace.
+  native:
+    name: Native image
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.native != 'skip'
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Make the Maven wrapper executable
+        run: chmod +x ./mvnw
+
+      # container-build uses the Mandrel builder image, so no local GraalVM is needed.
+      # Raise native-image-xmx if the runner runs out of memory during compilation.
+      - name: Build the native executable
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS package -Dnative -DskipTests -Dquarkus.native.container-build=true
+
+      # -Dbbtest.native=true makes TestContainerConfiguration use
+      # compose-blackbox-native.yml, which builds the app image from Dockerfile.native.
+      - name: Run black-box tests against the native image
+        if: inputs.native == 'build-and-black-box'
+        run: ./mvnw ${symbol_dollar}MAVEN_ARGS verify -Pblack-box-test -Dbbtest.native=true
+
+      - name: Dump container logs on failure
+        if: failure() && inputs.native == 'build-and-black-box'
+        run: |
+          docker ps -a --format 'table {{.Names}}\t{{.Status}}' || true
+          for c in ${symbol_dollar}(docker ps -aq); do
+            echo "----- ${symbol_dollar}(docker inspect --format '{{.Name}}' "${symbol_dollar}c") -----"
+            docker logs --tail 200 "${symbol_dollar}c" 2>&1 || true
+          done
+
+      - name: Upload native black-box test results
+        if: always() && inputs.native == 'build-and-black-box'
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-black-box-test-results
+          path: target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 7
+#end

@@ -1,0 +1,9 @@
+{
+  "eventType" : "DELETEORDER",
+  "transactionId" : "6f34eee3-6981-49fc-a95c-a9ffd038538f",
+  "requestId" : "445ba264-457a-4c16-b3ce-69565de2da5a",
+  "timestamp" : "2026-01-28T20:32:09.690738+01:00",
+  "salesChannel" : "ONLINE",
+  "page" : 1,
+  "pageSize" : 20
+}

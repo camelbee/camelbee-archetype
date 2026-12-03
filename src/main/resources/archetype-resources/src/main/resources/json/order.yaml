@@ -1,0 +1,162 @@
+openapi: 3.0.1
+info:
+  title: Order Schema
+  description: Schema orders and their items
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Order:
+      type: object
+      required:
+        - salesChannel
+        - items
+      properties:
+        id:
+          type: string
+        salesChannel:
+          type: string
+        status:
+          type: string
+          enum:
+            - Pending
+            - Confirmed
+            - Processing
+            - Shipped
+            - Delivered
+            - Completed
+            - Canceled
+            - Returned
+            - Failed
+            - On Hold
+          description: The status of an order
+        orderDate:
+          type: string
+          description: Date format is ISO-8601 format (yyyy-MM-dd)
+          format: date
+        lastUpdateTimestamp:
+          type: string
+          description: Timestamp in ISO-8601 format (yyyy-MM-ddTHH:mm:ssZ)
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+
+    OrderItem:
+      type: object
+      required:
+        - productName
+      properties:
+        id:
+          type: string
+        productId:
+          type: string
+        productName:
+          type: string
+        quantity:
+          type: integer
+        price:
+          type: number
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+
+    Orders:
+      type: object
+      description: A wrapper for a list of orders
+      properties:
+        order:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+
+#if($interfaces.contains("WEBSOCKET") || $interfaces.contains("SSE") || $interfaces.contains("NETTY") || $interfaces.contains("AWSSQS"))
+    OrderEvent:
+      type: object
+      required:
+        - eventType
+        - transactionId
+      properties:
+        eventType:
+          type: string
+          description: Request operation type from client
+          enum:
+            - CREATEORDER
+            - CREATEORDERSBATCH
+            - UPDATEORDER
+            - DELETEORDER
+            - REPLACEORDER
+            - LISTORDERS
+            - GETORDER
+        transactionId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        salesChannel:
+          type: string
+        page:
+          type: integer
+          minimum: 1
+          default: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        cursor:
+          type: string
+          description: Cursor token for NoSQL backends pagination
+        id:
+          type: string
+        order:
+          $ref: '#/components/schemas/Order'
+        orders:
+          $ref: '#/components/schemas/Orders'
+
+    OrderEventResponse:
+      type: object
+      required:
+        - transactionId
+        - status
+      properties:
+        transactionId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        currentPage:
+          type: integer
+        totalPages:
+          type: integer
+        totalOrders:
+          type: integer
+        pageSize:
+          type: integer
+        nextCursor:
+          type: string
+          description: Cursor token for fetching the next page (NoSQL backends)
+        status:
+          type: string
+          enum: [ success, error ]
+        order:
+          $ref: '#/components/schemas/Order'
+        orders:
+          $ref: '#/components/schemas/Orders'
+        error:
+          $ref: '#/components/schemas/Error'
+#end

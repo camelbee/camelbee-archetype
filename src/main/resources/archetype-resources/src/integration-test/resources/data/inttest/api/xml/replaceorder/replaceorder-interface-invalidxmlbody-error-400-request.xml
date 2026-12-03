@@ -1,0 +1,23 @@
+<Order
+  <id>1</id>
+  <salesChannel>ONLINE</salesChannel>
+  <status>Pending</status>
+  <orderDate>2023-11-15</orderDate>
+  <lastUpdateTimestamp>2023-11-15T12:34:56</lastUpdateTimestamp>
+  <items>
+    <item>
+      <id>1</id>
+      <productId>1001</productId>
+      <productName>Product1001</productName>
+      <quantity>2</quantity>
+      <price>20.0</price>
+    </item>
+    <item>
+      <id></id>
+      <productId>2001</productId>
+      <productName>Product2001</productName>
+      <quantity>3</quantity>
+      <price>12.3</price>
+    </item>
+  </items>
+</Order>

@@ -1,0 +1,8 @@
+{
+  "variables" : {
+    "pageSize" : 5,
+    "page" : 1,
+    "salesChannel" : "AONLINE"
+  },
+  "query" : "query ListOrders($salesChannel: String!, $page: Int!, $pageSize: Int!, $cursor: String) {\n  orders(salesChannel: $salesChannel, pagination: { page: $page, pageSize: $pageSize, cursor: $cursor }) {\n    orders {\n      id\n      salesChannel\n      status\n      orderDate\n      lastUpdateTimestamp\n      items {\n        id\n        productId\n        productName\n        quantity\n        price\n      }\n    }\n    currentPage\n    totalPages\n    totalOrders\n    pageSize\n    nextCursor\n  }\n}"
+}

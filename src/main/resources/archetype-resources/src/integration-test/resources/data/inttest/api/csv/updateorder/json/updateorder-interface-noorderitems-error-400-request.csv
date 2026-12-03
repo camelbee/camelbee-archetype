@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+updateorder,,,"updateorder-interface-noorderitems-error-400-request.json","json","779d2950-7f02-440a-a4a3-b36b82ec6c29","ewogICJpZCIgOiAiOSIsCiAgInNhbGVzQ2hhbm5lbCIgOiAiT05MSU5FIiwKICAic3RhdHVzIiA6ICJQZW5kaW5nIgp9"

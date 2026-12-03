@@ -1,0 +1,1559 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "REST")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+openapi: 3.0.1
+info:
+  title: Order Service API
+  description: API for managing orders and their items
+  version: 1.0.0
+servers:
+  - url: "{scheme}://{host}/{basePath}"
+    variables:
+      scheme:
+        enum:
+          - "https"
+          - "http"
+        default: "https"
+      host:
+        default: "camelbee.io"
+      basePath:
+        default: "/camelbee-service"
+paths:
+#if($interfaceOperations.contains("LSO") || $interfaceOperations.contains("CRO"))
+  /orders:
+#if($interfaceOperations.contains("LSO"))
+    get:
+      summary: List all orders
+      operationId: listOrders
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: salesChannel
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: Cursor token for NoSQL backends pagination. Pass the nextCursor value from a previous response to fetch the next page.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A list of orders
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+            currentPage:
+              description: The current page number
+              schema:
+                type: integer
+            totalPages:
+              description: The total number of pages available
+              schema:
+                type: integer
+            totalOrders:
+              description: The total number of items
+              schema:
+                type: integer
+            nextCursor:
+              description: Cursor token for fetching the next page of results (NoSQL backends). Absent or empty when there are no more pages.
+              schema:
+                type: string
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Orders'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Orders'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Orders'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($interfaceOperations.contains("CRO"))
+    post:
+      summary: Create an order
+      operationId: createOrder
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Order to add
+        required: true
+        content:
+#if($interfaceDetails.contains("JSON"))
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("PROTO"))
+          application/x-protobuf:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("AVRO"))
+          avro/binary:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+      responses:
+        '201':
+          description: Order created
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#end
+#if($interfaceOperations.contains("CRB"))
+  /orders/batch:
+    post:
+      summary: Create an orders as batch
+      operationId: createOrdersBatch
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Array of orders to add
+        required: true
+        content:
+#if($interfaceDetails.contains("JSON"))
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Orders'
+#end
+#if($interfaceDetails.contains("PROTO"))
+          application/x-protobuf:
+            schema:
+              $ref: '#/components/schemas/Orders'
+#end
+#if($interfaceDetails.contains("AVRO"))
+          avro/binary:
+            schema:
+              $ref: '#/components/schemas/Orders'
+#end
+      responses:
+        '201':
+          description: Order created
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Orders'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Orders'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Orders'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($interfaceOperations.contains("GEO") || $interfaceOperations.contains("DEO") || $interfaceOperations.contains("REO") || $interfaceOperations.contains("UPO"))
+  /orders/{id}:
+#if($interfaceOperations.contains("GEO"))
+    get:
+      summary: Get an order by ID
+      operationId: getOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: salesChannel
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+
+      responses:
+        '200':
+          description: An order
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '404':
+          description: Order not found
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($interfaceOperations.contains("REO"))
+    put:
+      summary: Replace an order by ID
+      operationId: replaceOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Order to update
+        required: true
+        content:
+#if($interfaceDetails.contains("JSON"))
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("PROTO"))
+          application/x-protobuf:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("AVRO"))
+          avro/binary:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+      responses:
+        '200':
+          description: Order updated
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '404':
+          description: Order not found
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($interfaceOperations.contains("UPO"))
+    patch:
+      summary: Update an order by ID
+      operationId: updateOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Order to update
+        required: true
+        content:
+#if($interfaceDetails.contains("JSON"))
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("PROTO"))
+          application/x-protobuf:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("AVRO"))
+          avro/binary:
+            schema:
+              $ref: '#/components/schemas/Order'
+#end
+      responses:
+        '200':
+          description: Order updated
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Order'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '404':
+          description: Order not found
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($interfaceOperations.contains("DEO"))
+    delete:
+      summary: Delete an order by ID
+      operationId: deleteOrder
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: salesChannel
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Order deleted
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '404':
+          description: Order not found
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($interfaceDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#end
+#if($interfaceOperations.contains("SPT"))
+  /plaintext:
+    post:
+      summary: Sends plain text to the backends
+      operationId: sendPlainText
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+            example: "Hello, this is a plain text message"
+      responses:
+        '200':
+          description: Successfully received plain text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Text received successfully"
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceOperations.contains("SBD"))
+  /binary:
+    post:
+      summary: Sends binary data to the backends
+      operationId: sendBinaryData
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Successfully received plain text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Binary data received successfully"
+                  size:
+                    type: integer
+                    example: 1024
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($interfaceOperations.contains("SMD"))
+  /multipart:
+    post:
+      summary: Sends multipart form data (files) to the backends
+      operationId: sendMultipartFormData
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The file to upload
+                metadata:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      example: "example.txt"
+                    description:
+                      type: string
+                      example: "A sample file"
+      responses:
+        '200':
+          description: Successfully received plain text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "File uploaded successfully"
+                  filename:
+                    type: string
+                    example: "example.txt"
+                  size:
+                    type: integer
+                    example: 1024
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+components:
+  schemas:
+    Order:
+      type: object
+      required:
+        - salesChannel
+      properties:
+        id:
+          type: string
+        salesChannel:
+          type: string
+        status:
+          type: string
+          enum:
+            - Pending
+            - Confirmed
+            - Processing
+            - Shipped
+            - Delivered
+            - Completed
+            - Canceled
+            - Returned
+            - Failed
+            - On Hold
+          description: The status of an order
+        orderDate:
+          type: string
+          description:  Date format is ISO-8601 format (yyyy-MM-dd)
+          format: date
+        lastUpdateTimestamp:
+          type: string
+          description: Timestamp in ISO-8601 format (yyyy-MM-ddTHH:mm:ssZ)
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+
+    OrderItem:
+      type: object
+      required:
+        - productName
+      properties:
+        id:
+          type: string
+        productId:
+          type: string
+        productName:
+          type: string
+        quantity:
+          type: integer
+        price:
+          type: number
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+
+    Orders:
+      type: object
+      description: A wrapper for a list of orders
+      properties:
+        order:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+
+#if($interfaces.contains("WEBSOCKET") || $interfaces.contains("SSE") || $interfaces.contains("NETTY") || $interfaces.contains("AWSSQS"))
+    OrderEvent:
+      type: object
+      required:
+        - eventType
+        - transactionId
+      properties:
+        eventType:
+          type: string
+          description: Request operation type from client
+          enum:
+            - CREATEORDER
+            - CREATEORDERSBATCH
+            - UPDATEORDER
+            - DELETEORDER
+            - REPLACEORDER
+            - LISTORDERS
+            - GETORDER
+        transactionId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        salesChannel:
+          type: string
+        page:
+          type: integer
+          minimum: 1
+          default: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        cursor:
+          type: string
+          description: Cursor token for NoSQL backends pagination
+        id:
+          type: string
+        order:
+          $ref: '#/components/schemas/Order'
+        orders:
+          $ref: '#/components/schemas/Orders'
+
+    OrderEventResponse:
+      type: object
+      required:
+        - transactionId
+        - status
+      properties:
+        transactionId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        currentPage:
+          type: integer
+        totalPages:
+          type: integer
+        totalOrders:
+          type: integer
+        pageSize:
+          type: integer
+        nextCursor:
+          type: string
+          description: Cursor token for fetching the next page (NoSQL backends)
+        status:
+          type: string
+          enum: [ success, error ]
+        order:
+          $ref: '#/components/schemas/Order'
+        orders:
+          $ref: '#/components/schemas/Orders'
+        error:
+          $ref: '#/components/schemas/Error'
+#end

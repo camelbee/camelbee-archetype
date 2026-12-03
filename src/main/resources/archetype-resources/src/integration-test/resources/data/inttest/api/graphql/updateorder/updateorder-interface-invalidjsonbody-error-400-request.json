@@ -1,0 +1,84 @@
+{
+  "variables" :
+    "id" : "1",
+    "order" : {
+      "id" : "1",
+      "salesChannel" : "ONLINE",
+      "items" : [ {
+        "quantity" : 1,
+        "productId" : "1001",
+        "price" : 10.2,
+        "id" : "01",
+        "productName" : "Product1001"
+      }, {
+        "quantity" : 2,
+        "productId" : "1002",
+        "price" : 15.3,
+        "id" : "02",
+        "productName" : "Product1002"
+      }, {
+        "quantity" : 1,
+        "productId" : "1001",
+        "price" : 10.2,
+        "id" : "",
+        "productName" : "Product1001"
+      }, {
+        "quantity" : 2,
+        "productId" : "1002",
+        "price" : 15.3,
+        "id" : "",
+        "productName" : "Product1002"
+      }, {
+        "quantity" : 3,
+        "productId" : "1003",
+        "price" : 20.4,
+        "id" : "",
+        "productName" : "Product1003"
+      }, {
+        "quantity" : 4,
+        "productId" : "1004",
+        "price" : 25.5,
+        "id" : "",
+        "productName" : "Product1004"
+      }, {
+        "quantity" : 5,
+        "productId" : "1005",
+        "price" : 30.6,
+        "id" : "",
+        "productName" : "Product1005"
+      }, {
+        "quantity" : 6,
+        "productId" : "1006",
+        "price" : 35.7,
+        "id" : "",
+        "productName" : "Product1006"
+      }, {
+        "quantity" : 7,
+        "productId" : "1007",
+        "price" : 40.8,
+        "id" : "",
+        "productName" : "Product1007"
+      }, {
+        "quantity" : 8,
+        "productId" : "1008",
+        "price" : 45.9,
+        "id" : "",
+        "productName" : "Product1008"
+      }, {
+        "quantity" : 9,
+        "productId" : "1009",
+        "price" : 51.0,
+        "id" : "",
+        "productName" : "Product1009"
+      }, {
+        "quantity" : 10,
+        "productId" : "1010",
+        "price" : 56.1,
+        "id" : "",
+        "productName" : "Product1010"
+      } ],
+      "status" : "PENDING"
+    }
+  },
+  "query" : "mutation UpdateOrder($id: String!, $order: OrderInput!) {\n  updateOrder(id: $id, order: $order) {\n    id\n    salesChannel\n    status\n    orderDate\n    lastUpdateTimestamp\n    items {\n      id\n      productId\n      productName\n      quantity\n      price\n    }\n  }\n}"
+}

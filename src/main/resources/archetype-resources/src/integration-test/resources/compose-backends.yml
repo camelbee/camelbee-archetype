@@ -1,0 +1,669 @@
+#parse("/__ftp_flags_helper.vm")
+version: '3.8'
+
+services:
+
+#if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.3
+    command:
+      - start-dev
+      - --import-realm
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_HEALTH_ENABLED=true
+    ports:
+      - 8085:8080
+    volumes:
+      - ./docker/keycloak/realm-import.json:/opt/keycloak/data/import/realm-import.json
+
+#end
+
+#if( $backends.contains("REST") || $backends.contains("SOAP") || $backends.contains("GRPC") || ($backends.contains("LANGCHAIN4JAGENT") && ($backendsDetails.contains("OPENAI") || $backendsDetails.contains("ANTHROPIC") || $backendsDetails.contains("MISTRALAI"))))
+  wiremock:
+    image: 'wiremock/wiremock:3.10.0'
+    ports:
+      - 8091:8080
+    volumes:
+      - ./docker/wiremock:/home/wiremock
+#if( $backends.contains("GRPC"))
+      - ./docker/wiremock/extensions:/var/wiremock/extensions
+#end
+    command: ["--global-response-templating", "--verbose"]
+
+#end
+
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") ||  $interfaces.contains("JPA") || $backends.contains("JPA"))
+#if( $interfacesDetails.contains("MARIADB") || $backendsDetails.contains("MARIADB"))
+  # MariaDB
+  mariadb:
+    image: 'mariadb:10.7.8'
+    environment:
+      - MYSQL_ROOT_PASSWORD=secret
+      - MYSQL_DATABASE=CAMELBEE_DATABASE
+      # No user creation in Docker Compose - will be handled by Flyway scripts
+    restart: always
+    ports:
+      - 3306:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-psecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  flyway-mariadb:
+    image: 'flyway/flyway:latest'
+    command: [
+      "migrate",
+      "-url=jdbc:mariadb://mariadb:3306/CAMELBEE_DATABASE",
+      "-user=root",
+      "-password=secret",
+      "-connectRetries=60",
+      "-validateMigrationNaming=true"
+    ]
+    volumes:
+      - ./docker/jdbc/mariadb:/flyway/sql
+    depends_on:
+      mariadb:
+        condition: service_healthy
+#end
+#if($interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+  # Oracle
+  oracle:
+    image: 'gvenzl/oracle-free:23.5-slim'
+    environment:
+      - ORACLE_PASSWORD=secret
+      # ORACLE_DATABASE is intentionally NOT set: the slim image already
+      # ships with FREEPDB1 pre-created, so setting ORACLE_DATABASE=FREEPDB1
+      # makes the entrypoint try to CREATE PLUGGABLE DATABASE FREEPDB1 again,
+      # which fails with ORA-65012 and crashes the container.
+      # User creation is handled by Flyway scripts, not env vars.
+    restart: always
+    ports:
+      - 1521:1521
+    # Use the image's bundled healthcheck.sh — it verifies the PDB is in
+    # READ WRITE mode. The naive "SELECT 1 FROM DUAL AS SYSDBA" check
+    # succeeds against the CDB before the PDB is open, so Flyway connects
+    # mid-startup and crashes the container (seen in scenario 9 SpringBoot
+    # sql-oracle-proto bbtest).
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  flyway-oracle:
+    image: 'flyway/flyway:latest'
+    command: [
+      "migrate",
+      "-url=jdbc:oracle:thin:@//oracle:1521/FREEPDB1?oracle.jdbc.internal_logon=sysdba",
+      "-user=sys",
+      "-password=secret",
+      "-validateMigrationNaming=true",
+      "-baselineOnMigrate=true",
+      "-baselineVersion=0",
+      "-defaultSchema=CAMELBEE_USER",
+      "-installedBy=flyway",
+      "-oracle.sqlplus=true",
+      "-initSql=ALTER SESSION SET CONTAINER = FREEPDB1;",
+      "-outOfOrder=true",
+      "-connectRetries=120",
+      "-connectRetriesInterval=5"
+    ]
+    volumes:
+      - ./docker/jdbc/oracle:/flyway/sql
+    depends_on:
+      oracle:
+        condition: service_healthy
+#end
+#if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("POSTGRESQL"))
+  # PostgreSQL
+  postgresql:
+    image: 'postgres:14-alpine'
+    environment:
+      - POSTGRES_USER=camelbee_user
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=CAMELBEE_DATABASE
+    restart: always
+    ports:
+      - 5432:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U camelbee_user -d CAMELBEE_DATABASE"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  flyway-postgresql:
+    image: 'flyway/flyway:latest'
+    command: [
+      "migrate",
+      "-url=jdbc:postgresql://postgresql:5432/CAMELBEE_DATABASE",
+      "-user=camelbee_user",
+      "-password=secret",
+      "-connectRetries=60",
+      "-validateMigrationNaming=true",
+      "-baselineOnMigrate=true",
+      "-schemas=camelbee_user",
+      "-table=flyway_schema_history"
+    ]
+    volumes:
+      - ./docker/jdbc/postgresql:/flyway/sql
+    depends_on:
+      postgresql:
+        condition: service_healthy
+#end
+#if($interfacesDetails.contains("MYSQL") || $backendsDetails.contains("MYSQL"))
+  # MySQL
+  mysql:
+    image: 'mysql:8.0'
+    environment:
+      - MYSQL_ROOT_PASSWORD=secret
+      - MYSQL_DATABASE=CAMELBEE_DATABASE
+      # No user creation in Docker Compose - will be handled by Flyway scripts
+    command: --default-authentication-plugin=mysql_native_password
+    restart: always
+    ports:
+      - 3307:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-psecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  flyway-mysql:
+    image: 'flyway/flyway:latest'
+    command: [
+      "migrate",
+      "-url=jdbc:mysql://mysql:3306/CAMELBEE_DATABASE?allowPublicKeyRetrieval=true",
+      "-user=root",
+      "-password=secret",
+      "-connectRetries=60",
+      "-validateMigrationNaming=true",
+      "-baselineOnMigrate=true"
+    ]
+    volumes:
+      - ./docker/jdbc/mysql:/flyway/sql
+    depends_on:
+      mysql:
+        condition: service_healthy
+#end
+#if($interfacesDetails.contains("MSSQL") || $backendsDetails.contains("MSSQL"))
+  mssql:
+    image: 'mcr.microsoft.com/mssql/server:2019-latest'
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStr0ngP@ssw0rd2024!
+      - MSSQL_PID=Developer
+    restart: always
+    ports:
+      - 1433:1433
+    healthcheck:
+      test: ["CMD-SHELL", "tail -n 100 /var/opt/mssql/log/errorlog | grep -q 'Service Broker manager has started.' || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+
+  flyway-mssql:
+    image: 'flyway/flyway:latest'
+    command: [
+      "migrate",
+      "-url=jdbc:sqlserver://mssql:1433;databaseName=master;trustServerCertificate=true",
+      "-user=sa",
+      "-password=YourStr0ngP@ssw0rd2024!",
+      "-connectRetries=60",
+      "-validateMigrationNaming=true",
+      "-baselineOnMigrate=true"
+    ]
+    volumes:
+      - ./docker/jdbc/mssql:/flyway/sql
+    depends_on:
+      mssql:
+        condition: service_healthy
+#end
+#if($interfacesDetails.contains("DB2") || $backendsDetails.contains("DB2"))
+  # DB2 database
+  db2:
+    build:
+      context: ./docker/jdbc/db2
+      dockerfile: DockerfileDb2
+    platform: linux/amd64
+    privileged: true
+    environment:
+      - LICENSE=accept
+      - DB2INST1_PASSWORD=secret
+      - DBNAME=CAMELDB
+      - PERSISTENT_HOME=false
+      - BLU=false
+      - ENABLE_ORACLE_COMPATIBILITY=false
+      - SAMPLEDB=false
+    ports:
+      - 50000:50000
+    healthcheck:
+      test: ["CMD-SHELL", "su - db2inst1 -c 'db2 connect to CAMELDB' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 120s
+
+  # Custom Flyway with DB2 driver
+  flyway-db2:
+    build:
+      context: ./docker/jdbc/db2
+      dockerfile: DockerfileFlyway
+    depends_on:
+      - db2
+    volumes:
+      - ./docker/jdbc/db2:/flyway/sql
+    entrypoint: ["/bin/sh", "-c"]
+    command: [
+      "echo 'Waiting for DB2 to initialize (330 seconds)...' && 
+       sleep 330 && 
+       echo 'Starting Flyway migrations...' && 
+       flyway migrate -url=jdbc:db2://db2:50000/CAMELDB -user=db2inst1 -password=secret -connectRetries=60 -validateMigrationNaming=true -baselineOnMigrate=true -defaultSchema=CAMELBEE_USER -schemas=CAMELBEE_USER"
+    ]
+#end
+#end
+
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+  mongodb:
+    image: mongo:latest
+    ports:
+      - 27017:27017
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+      MONGO_INITDB_DATABASE: camelbee
+    volumes:
+      - ./docker/mongodb:/docker-entrypoint-initdb.d
+#end
+
+#if( $backends.contains("CACHE") && !$backendsDetails.contains("CAFFEINE"))
+  cache:
+#if( $backendsDetails.contains("REDIS"))
+    image: redis:7-alpine
+    ports:
+      - 6379:6379
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+#elseif( $backendsDetails.contains("VALKEY"))
+    image: valkey/valkey:7-alpine
+    ports:
+      - 6379:6379
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+#elseif( $backendsDetails.contains("INFINISPAN"))
+    image: quay.io/infinispan/server:15.0
+    ports:
+      - 11222:11222
+    environment:
+      USER: camelbee
+      PASS: camelbee
+    volumes:
+      - ./docker/infinispan/infinispan.xml:/opt/infinispan/server/conf/infinispan.xml:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "-u", "camelbee:camelbee", "http://localhost:11222/rest/v2/cache-managers/default/health/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+#end
+#end
+
+#if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+  cassandra:
+    image: cassandra:4.1
+    ports:
+      - 9042:9042
+    environment:
+      CASSANDRA_CLUSTER_NAME: camelbee
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe keyspaces'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  cassandra-init:
+    image: cassandra:4.1
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    volumes:
+      - ./docker/cassandra:/scripts
+    command: >
+      bash -c "cqlsh cassandra -f /scripts/init-cassandra.cql && echo 'CASSANDRA_INIT_COMPLETE'"
+
+#end
+
+
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    volumes:
+      - ./docker/mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf
+    ports:
+      - 1883:1883
+      - 9001:9001
+#end
+
+#if( $interfaces.contains("JMS") || $backends.contains("JMS"))
+  artemis:
+    image: 'apache/activemq-artemis:latest-alpine'
+    environment:
+      ARTEMIS_USER: artemis
+      ARTEMIS_PASSWORD: artemis
+      ANONYMOUS_LOGIN: "true"
+    volumes:
+      # The entrypoint copies every file in etc-override into the broker's etc/ directory right
+      # after it creates the instance. See artemis/broker.properties for why the disk limit is
+      # raised.
+      - ./docker/artemis:/var/lib/artemis-instance/etc-override
+    ports:
+      - 8161:8161
+      - 9404:9404
+      - 9876:9876
+      - 61616:61616
+      - 5445:5445
+      - 5673:5673
+      - 1884:1884
+      - 61613:61613
+#end
+
+#if( $interfaces.contains("AMQP") || $backends.contains("AMQP"))
+  # https://github.com/apache/qpid-broker-j/blob/main/qpid-docker/README.md
+  qpid-broker:
+    image: apache/qpid-broker-j
+    ports:
+      - 5672:5672   # AMQP port
+      - 8084:8080   # Web management console
+    environment:
+      - JAVA_OPTS=-Djava.security.egd=file:/dev/./urandom
+      - QPID_OPTS=-Damqj.logging.level=INFO
+      - QPID_ADMIN_USER=camelbee
+      - QPID_ADMIN_PASSWORD=password
+    volumes:
+      - ./docker/qpid/default.json:/qpid-broker-j/work-init/default.json
+#end
+
+#if( $interfaces.contains("AWSS3") || $backends.contains("AWSS3") || $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSSNS") || $backends.contains("AWSSNS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+  localstack:
+    image: localstack/localstack:4.14
+    ports:
+      - 4566:4566
+    environment:
+      DOCKER_HOST: unix:///var/run/docker.sock
+      LS_LOG: WARN
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./docker/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh"
+    entrypoint: >
+      bash -c "chmod +x /etc/localstack/init/ready.d/init-aws.sh && exec docker-entrypoint.sh"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+#end
+
+#if( $interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ"))
+  rabbitmq:
+    image: "rabbitmq:3-management"
+    ports:
+      - 5674:5672     # AMQP port
+      - 15672:15672   # Management UI
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    restart: always
+#end
+
+#if($hasFtpInterface || $hasFtpBackend)
+  # delfer/alpine-ftp-server (vsftpd) — multi-arch (arm64 + amd64). The previous
+  # stilliard/pure-ftpd image is amd64-only and its per-session forks crash under
+  # Rosetta on Apple Silicon ("Connection closed without indication" on every transfer).
+  #
+  # The image's own entrypoint daemonizes vsftpd, then writes `pgrep vsftpd | tail -n 1` to a
+  # pidfile and exec's `pidproxy` on it. When pgrep catches a transient pid, pidproxy prints
+  # "process has died, quitting" and the container exits 0 seconds after start (~5% under load).
+  # Running vsftpd in the foreground avoids pidproxy entirely. The conf file ships
+  # `background=YES` and wins over `-obackground=NO`, hence the sed. The entrypoint still
+  # creates the USERS accounts first, then exec's this command.
+  ftp-server:
+    image: delfer/alpine-ftp-server:latest
+    command: ["sh", "-c", "sed -i 's/^background=YES/background=NO/' /etc/vsftpd/vsftpd.conf && exec vsftpd -opasv_min_port=30000 -opasv_max_port=30009 -opasv_address=localhost /etc/vsftpd/vsftpd.conf"]
+    ports:
+      - 21:21
+      - "30000-30009:30000-30009"
+    environment:
+      USERS: "camelbee|camelbee|/home/camelbee"
+      ADDRESS: localhost
+      MIN_PORT: 30000
+      MAX_PORT: 30009
+    healthcheck:
+      test: ["CMD-SHELL", "netstat -an | grep :21 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+#end
+
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+  sftp-server:
+    image: atmoz/sftp:latest
+    ports:
+      - 22:22
+    command: camelbee:camelbee:1001:100:inputdir,outputdir
+    healthcheck:
+      # the Debian-based image has no netstat/pgrep — probe the sshd port via bash's /dev/tcp
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/22' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+#end
+
+#if( $interfaces.contains("EMAIL") || $backends.contains("EMAIL"))
+  email:
+    image: inbucket/inbucket
+    hostname: emailserver
+    environment:
+      - INBUCKET_WEB_PORT=9000
+      - INBUCKET_SMTP_PORT=2500
+      - INBUCKET_POP3_PORT=1100
+    ports:
+      - 2500:2500  # SMTP port
+      - 9000:9000  # Web UI for viewing emails
+    restart: always
+#end
+
+#if( $interfaces.contains("SSE") || $backends.contains("SSE"))
+  sse:
+    build: ./sse
+    ports:
+      - 8094:8081  # REST and SSE PORT
+    restart: always
+#end
+
+#if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
+  zookeeper:
+    image: 'confluentinc/cp-zookeeper:7.6.1'
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  broker:
+    image: 'confluentinc/cp-kafka:7.6.1'
+    ports:
+      - 9092:9092
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://broker:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+#if( $interfacesDetails.contains("SCHEMAREGISTRY") || $backendsDetails.contains("SCHEMAREGISTRY"))
+
+  # Apicurio Registry — in-memory storage flavour, fine for tests.
+  # Native API on /apis/registry/v2; Confluent-compatible API on /apis/ccompat/v6.
+  schema-registry:
+    image: 'apicurio/apicurio-registry-mem:2.6.13.Final'
+    ports:
+      - 8081:8080
+    environment:
+      QUARKUS_HTTP_PORT: 8080
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+#end
+#end
+
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("OLLAMA"))
+  # Local LLM for the LANGCHAIN4JAGENT backend's OLLAMA provider. The model is pulled on first
+  # start and cached in the ollama-models volume; first startup may take several minutes.
+  ollama:
+    image: ollama/ollama:latest
+    entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 3 && ollama pull llama3.2:1b && echo OLLAMA_INIT_COMPLETE && wait"]
+    ports:
+      - 11434:11434
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list | grep llama3.2 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+#end
+
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("MCP"))
+  # Deterministic MCP server test double for the agent's MCP tool-calling flag.
+  # This is the REMOTE MCP server the agent CALLS — not the app's own MCP interface.
+  mcp-server:
+    build: ./docker/mcp
+    ports:
+      - 3001:3001
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3001/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+#end
+
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("QDRANT"))
+  # Vector store for the LANGCHAIN4JEMBEDDING backend (QDRANT vendor).
+  # 6334 = gRPC (used by the langchain4j client), 6333 = REST (used by tests for verification).
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - 6333:6333
+      - 6334:6334
+
+  # QdrantEmbeddingStore does not auto-create collections — provision it here (dimension 384
+  # matches the AllMiniLmL6V2 embedding model produced by LangChain4jEmbeddingConfig).
+  qdrant-init:
+    image: curlimages/curl:latest
+    depends_on:
+      - qdrant
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until curl -s http://qdrant:6333/readyz > /dev/null; do sleep 1; done
+        curl -s -X PUT http://qdrant:6333/collections/${serviceName.toLowerCase()}-purchases -H 'Content-Type: application/json' -d '{"vectors":{"size":384,"distance":"Cosine"}}'
+        echo QDRANT_INIT_COMPLETE
+#end
+
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("WEAVIATE"))
+  # Vector store for the LANGCHAIN4JEMBEDDING backend (WEAVIATE vendor). Published on 8087
+  # because 8080 is the app's own port. Pinned (not :latest): a floating tag silently changed
+  # behavior once before — pre-declared schema vs. auto-schema interplay differs across releases.
+  weaviate:
+    image: semitechnologies/weaviate:1.38.3
+    ports:
+      - 8087:8080
+    environment:
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      DEFAULT_VECTORIZER_MODULE: none
+      CLUSTER_HOSTNAME: node1
+
+  # Weaviate's GraphQL SEARCH errors on a class that has never been written to ("no schema
+  # present") — pre-create the Purchase class WITH every property langchain4j's GraphQL query
+  # selects. CRITICAL: WeaviateEmbeddingStore (metadataFieldName defaults to "_metadata") stores
+  # segment metadata NESTED under a "_metadata" object property and its search query always
+  # requests `_metadata{orderId salesChannel}` — a SEARCH before the first ADD (REO/UPO find-by-id
+  # on a cleared store) fails with `Cannot query field "_metadata" on type "Purchase"` unless
+  # _metadata is pre-declared with those nestedProperties. The top-level orderId/salesChannel
+  # properties are kept for schema clarity/back-compat with clients that store metadata top-level.
+  weaviate-init:
+    image: curlimages/curl:latest
+    depends_on:
+      - weaviate
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until curl -s http://weaviate:8080/v1/.well-known/ready > /dev/null; do sleep 1; done
+        curl -s -X POST http://weaviate:8080/v1/schema -H 'Content-Type: application/json' -d '{"class":"Purchase","vectorizer":"none","properties":[{"name":"text","dataType":["text"]},{"name":"orderId","dataType":["text"]},{"name":"salesChannel","dataType":["text"]},{"name":"_metadata","dataType":["object"],"nestedProperties":[{"name":"orderId","dataType":["text"]},{"name":"salesChannel","dataType":["text"]}]}]}'
+        echo WEAVIATE_INIT_COMPLETE
+#end
+
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("PGVECTOR"))
+  # Vector store for the LANGCHAIN4JEMBEDDING backend (PGVECTOR vendor). Published on 5433
+  # because 5432 is taken by the main PostgreSQL service when SQL/JPA is also selected.
+  # The init script enables the vector extension and provisions the embeddings table
+  # (the app uses createTable(false) to avoid a DB connection at bean construction).
+  pgvector:
+    image: pgvector/pgvector:pg16
+    ports:
+      - 5433:5432
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vectordb
+    volumes:
+      - ./docker/pgvector/init-pgvector.sql:/docker-entrypoint-initdb.d/init-pgvector.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vectordb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+#end
+
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("OLLAMA"))
+volumes:
+  ollama-models:
+#end
+
+
+

@@ -1,0 +1,294 @@
+#set( $symbol_dollar = '$' )
+# CI pipeline for ${artifactId} (CamelBee / #if($framework == "QUARKUS")Quarkus#{else}Spring Boot#end).
+# `Build` is a fail-fast gate that compiles the project (including the OpenAPI /
+# protobuf / Avro / WSDL code generation) and warms the Maven cache. The four
+# verification jobs then fan out in parallel; each is self-contained and re-resolves
+# from the warmed cache rather than passing a target/ artifact around.
+# The IntegrationTest and BlackBoxTest jobs need a real Docker daemon for
+# TestContainers. Microsoft-hosted ubuntu agents provide one out of the box.
+
+#if($framework == "QUARKUS")
+parameters:
+  - name: nativeMode
+    displayName: Quarkus native image
+    type: string
+    default: skip
+    values:
+      - skip
+      - build-only
+      - build-and-black-box
+
+#end
+trigger:
+  branches:
+    include:
+      - main
+      - master
+      - develop
+
+pr:
+  branches:
+    include:
+      - main
+      - master
+      - develop
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  MAVEN_ARGS: '-B -ntp'
+  MAVEN_OPTS: '-Xmx2g -Dmaven.repo.local=${symbol_dollar}(Pipeline.Workspace)/.m2/repository'
+  MAVEN_CACHE_FOLDER: ${symbol_dollar}(Pipeline.Workspace)/.m2/repository
+
+stages:
+
+  - stage: Build
+    displayName: Build
+    jobs:
+      - job: Build
+        timeoutInMinutes: 25
+        steps:
+          - task: JavaToolInstaller@0
+            displayName: Set up JDK 21
+            inputs:
+              versionSpec: '21'
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - task: Cache@2
+            displayName: Cache Maven repository
+            inputs:
+              key: 'maven | "${symbol_dollar}(Agent.OS)" | **/pom.xml'
+              restoreKeys: |
+                maven | "${symbol_dollar}(Agent.OS)"
+                maven
+              path: ${symbol_dollar}(MAVEN_CACHE_FOLDER)
+          - script: chmod +x ./mvnw
+            displayName: Make the Maven wrapper executable
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) clean package -DskipTests
+            displayName: Compile and package
+
+  - stage: Verify
+    displayName: Verify
+    dependsOn: Build
+    jobs:
+
+      - job: UnitTest
+        displayName: Unit tests
+        timeoutInMinutes: 25
+        steps:
+          - task: JavaToolInstaller@0
+            displayName: Set up JDK 21
+            inputs:
+              versionSpec: '21'
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - task: Cache@2
+            displayName: Cache Maven repository
+            inputs:
+              key: 'maven | "${symbol_dollar}(Agent.OS)" | **/pom.xml'
+              restoreKeys: |
+                maven | "${symbol_dollar}(Agent.OS)"
+                maven
+              path: ${symbol_dollar}(MAVEN_CACHE_FOLDER)
+          - script: chmod +x ./mvnw
+            displayName: Make the Maven wrapper executable
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) test
+            displayName: Run unit tests
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) jacoco:report
+            displayName: Coverage report
+            condition: always()
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: '**/surefire-reports/TEST-*.xml'
+              testRunTitle: Unit tests
+              failTaskOnFailedTests: true
+          - task: PublishCodeCoverageResults@2
+            condition: always()
+            inputs:
+              summaryFileLocation: '${symbol_dollar}(System.DefaultWorkingDirectory)/target/site/jacoco/jacoco.xml'
+              pathToSources: '${symbol_dollar}(System.DefaultWorkingDirectory)/src/main/java'
+
+      - job: Quality
+        displayName: Quality gate
+        timeoutInMinutes: 30
+        steps:
+          - task: JavaToolInstaller@0
+            displayName: Set up JDK 21
+            inputs:
+              versionSpec: '21'
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - task: Cache@2
+            displayName: Cache Maven repository
+            inputs:
+              key: 'maven | "${symbol_dollar}(Agent.OS)" | **/pom.xml'
+              restoreKeys: |
+                maven | "${symbol_dollar}(Agent.OS)"
+                maven
+              path: ${symbol_dollar}(MAVEN_CACHE_FOLDER)
+          - script: chmod +x ./mvnw
+            displayName: Make the Maven wrapper executable
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) verify -Pquality -DskipTests
+            displayName: Checkstyle, PMD and SpotBugs
+          # Runs only when a SONAR_TOKEN pipeline variable is defined; skipped otherwise.
+          - script: |
+              if [ -n "${symbol_dollar}{SONAR_TOKEN:-}" ]; then
+                ./mvnw ${symbol_dollar}(MAVEN_ARGS) verify sonar:sonar -Pquality -DskipTests
+              else
+                echo "SONAR_TOKEN not set — skipping SonarQube analysis."
+              fi
+            displayName: SonarQube analysis
+            env:
+              SONAR_TOKEN: ${symbol_dollar}(SONAR_TOKEN)
+          - task: CopyFiles@2
+            condition: always()
+            continueOnError: true
+            inputs:
+              sourceFolder: ${symbol_dollar}(System.DefaultWorkingDirectory)/target
+              contents: |
+                checkstyle-result.xml
+                pmd.xml
+                cpd.xml
+                spotbugsXml.xml
+              targetFolder: ${symbol_dollar}(Build.ArtifactStagingDirectory)/quality
+          - publish: ${symbol_dollar}(Build.ArtifactStagingDirectory)/quality
+            artifact: quality-reports
+            condition: always()
+            continueOnError: true
+
+      - job: IntegrationTest
+        displayName: Integration tests
+        timeoutInMinutes: 60
+        steps:
+          - task: JavaToolInstaller@0
+            displayName: Set up JDK 21
+            inputs:
+              versionSpec: '21'
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - task: Cache@2
+            displayName: Cache Maven repository
+            inputs:
+              key: 'maven | "${symbol_dollar}(Agent.OS)" | **/pom.xml'
+              restoreKeys: |
+                maven | "${symbol_dollar}(Agent.OS)"
+                maven
+              path: ${symbol_dollar}(MAVEN_CACHE_FOLDER)
+          - script: chmod +x ./mvnw
+            displayName: Make the Maven wrapper executable
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) jacoco:prepare-agent failsafe:integration-test failsafe:verify
+            displayName: Run integration tests
+          - script: |
+              docker ps -a || true
+              docker ps -aq | while read c; do
+                echo "----- ${symbol_dollar}c -----"
+                docker logs --tail 200 "${symbol_dollar}c" 2>&1 || true
+              done
+            displayName: Dump container logs
+            condition: failed()
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: '**/failsafe-reports/TEST-*.xml'
+              testRunTitle: Integration tests
+              failTaskOnFailedTests: true
+
+      - job: BlackBoxTest
+        displayName: Black-box tests
+        timeoutInMinutes: 60
+        steps:
+          - task: JavaToolInstaller@0
+            displayName: Set up JDK 21
+            inputs:
+              versionSpec: '21'
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - task: Cache@2
+            displayName: Cache Maven repository
+            inputs:
+              key: 'maven | "${symbol_dollar}(Agent.OS)" | **/pom.xml'
+              restoreKeys: |
+                maven | "${symbol_dollar}(Agent.OS)"
+                maven
+              path: ${symbol_dollar}(MAVEN_CACHE_FOLDER)
+          - script: chmod +x ./mvnw
+            displayName: Make the Maven wrapper executable
+          # The black-box Docker image is built from target/, so the jar must exist first.
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) package -DskipTests
+            displayName: Package the application
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) verify -Pblack-box-test
+            displayName: Run black-box tests
+          - script: |
+              docker ps -a || true
+              docker ps -aq | while read c; do
+                echo "----- ${symbol_dollar}c -----"
+                docker logs --tail 200 "${symbol_dollar}c" 2>&1 || true
+              done
+            displayName: Dump container logs
+            condition: failed()
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: '**/failsafe-reports/TEST-*.xml'
+              testRunTitle: Black-box tests
+              failTaskOnFailedTests: true
+#if($framework == "QUARKUS")
+
+  # Native compilation is slow (15-30 min), so the stage runs only when the nativeMode
+  # parameter is set on a manual run. Both steps live in one job on purpose:
+  # Dockerfile.native copies `target/*-runner`, so the native executable and the
+  # black-box run must share a workspace.
+  - stage: Native
+    displayName: Native image
+    dependsOn: Build
+    condition: and(succeeded(), ne('${symbol_dollar}{{ parameters.nativeMode }}', 'skip'))
+    jobs:
+      - job: NativeBuild
+        timeoutInMinutes: 120
+        steps:
+          - task: JavaToolInstaller@0
+            displayName: Set up JDK 21
+            inputs:
+              versionSpec: '21'
+              jdkArchitectureOption: x64
+              jdkSourceOption: PreInstalled
+          - task: Cache@2
+            displayName: Cache Maven repository
+            inputs:
+              key: 'maven | "${symbol_dollar}(Agent.OS)" | **/pom.xml'
+              restoreKeys: |
+                maven | "${symbol_dollar}(Agent.OS)"
+                maven
+              path: ${symbol_dollar}(MAVEN_CACHE_FOLDER)
+          - script: chmod +x ./mvnw
+            displayName: Make the Maven wrapper executable
+          # container-build uses the Mandrel builder image, so no local GraalVM is needed.
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) package -Dnative -DskipTests -Dquarkus.native.container-build=true
+            displayName: Build the native executable
+          # -Dbbtest.native=true makes TestContainerConfiguration use
+          # compose-blackbox-native.yml, which builds the app image from Dockerfile.native.
+          # These steps are skipped when nativeMode is build-only.
+          - script: ./mvnw ${symbol_dollar}(MAVEN_ARGS) verify -Pblack-box-test -Dbbtest.native=true
+            displayName: Run black-box tests against the native image
+            condition: and(succeeded(), eq('${symbol_dollar}{{ parameters.nativeMode }}', 'build-and-black-box'))
+          - script: |
+              docker ps -a || true
+              docker ps -aq | while read c; do
+                echo "----- ${symbol_dollar}c -----"
+                docker logs --tail 200 "${symbol_dollar}c" 2>&1 || true
+              done
+            displayName: Dump container logs
+            condition: and(failed(), eq('${symbol_dollar}{{ parameters.nativeMode }}', 'build-and-black-box'))
+          - task: PublishTestResults@2
+            condition: eq('${symbol_dollar}{{ parameters.nativeMode }}', 'build-and-black-box')
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: '**/failsafe-reports/TEST-*.xml'
+              testRunTitle: Native black-box tests
+              failTaskOnFailedTests: true
+#end

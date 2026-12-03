@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OrderEvent>
+    <eventType>UPDATEORDER</eventType>
+    <transactionId>026f1ddd-4155-4e66-a9df-53ff0826c173</transactionId>
+    <requestId>6f7fb42a-02c0-44e2-994c-8f0fc5d58cab</requestId>
+    <timestamp>2026-03-16T08:57:42.960146</timestamp>
+    <salesChannel>ONLINE</salesChannel>
+    <id>9</id>
+    <order>
+        <id>9</id>
+        <salesChannel>ONLINE</salesChannel>
+        <status>Pending</status>
+    </order>
+</OrderEvent>

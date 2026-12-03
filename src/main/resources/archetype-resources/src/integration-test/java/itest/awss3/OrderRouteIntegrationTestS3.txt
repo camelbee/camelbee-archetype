@@ -1,0 +1,417 @@
+#parse("/__interface_details_operations.vm")
+#parse("/__interface_details_operations_helper.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+package ${package}.itest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.testcontainers.shaded.org.awaitility.Awaitility.await;
+import static org.apache.camel.builder.Builder.simple;
+#if( $backends.contains("REST") || $backends.contains("SOAP"))
+  import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+  import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+  import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+  import static com.github.tomakehurst.wiremock.client.WireMock.equalToXml;
+#end
+import java.time.Duration;
+import java.util.Map;
+import jakarta.inject.Inject;
+import org.apache.camel.EndpointInject;
+import org.apache.camel.ProducerTemplate;
+import org.apache.camel.builder.AdviceWith;
+import org.apache.camel.component.aws2.s3.AWS2S3Constants;
+import org.apache.camel.component.mock.MockEndpoint;
+import org.apache.camel.model.ModelCamelContext;
+import org.apache.camel.model.RouteDefinition;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Order;
+import ${package}.exception.GenericExceptionHandler;
+{package}.itest.s3.S3ClientManager;
+#if($backendRestOperations.contains("CRO"))
+import java.util.stream.Stream;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.Arguments;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+#end
+
+#if( $framework.equals("SPRINGBOOT"))
+  import org.springframework.beans.factory.annotation.Value;
+#elseif( $framework.equals("QUARKUS"))
+  import org.eclipse.microprofile.config.inject.ConfigProperty;
+  import io.quarkus.test.junit.QuarkusTest;
+  import io.quarkus.test.junit.TestProfile;
+  import org.junit.jupiter.api.TestMethodOrder;
+  import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
+#end
+
+/**
+ * Integration tests for JMS consumer.
+ */
+#if( $framework.equals("SPRINGBOOT"))
+  class OrderRouteIntegrationTest extends IntegrationTest {
+#elseif( $framework.equals("QUARKUS"))
+  @QuarkusTest
+  @TestProfile(OrderRouteIntegrationTest.class)
+  @TestMethodOrder(OrderAnnotation.class)
+  public class OrderRouteIntegrationTest extends IntegrationTest {
+
+#end
+
+#if( $framework.equals("SPRINGBOOT"))
+    @Value("${symbol_dollar}{${serviceName.toLowerCase()}-northbound-bucket}")
+#elseif( $framework.equals("QUARKUS"))
+    @ConfigProperty(name = "${serviceName.toLowerCase()}-northbound-bucket")
+#end
+    String northBoundBucketName;
+
+#if( $backends.contains("S3"))
+#if( $framework.equals("SPRINGBOOT"))
+    @Value("${symbol_dollar}{${serviceName.toLowerCase()}-southbound-bucket}")
+#elseif( $framework.equals("QUARKUS"))
+    @ConfigProperty(name = "${serviceName.toLowerCase()}-southbound-bucket")
+#end
+    String southBoundBucketName;
+#end
+
+  @Inject
+  S3ClientManager s3ClientManager;
+
+  @Inject
+  ProducerTemplate producerTemplate;
+
+  @EndpointInject("mock:result")
+  protected MockEndpoint resultEndpoint;
+
+  @EndpointInject("mock:error")
+  protected MockEndpoint mockErrorEndpoint;
+
+#if($backendJmsOperations.contains("CRO"))
+  @EndpointInject("mock:resultJmsQueue")
+  protected MockEndpoint resultJmsQueue;
+#end
+
+#if($backendKafkaOperations.contains("CRO"))
+  @EndpointInject("mock:resultKafkaTopic")
+  protected MockEndpoint resultKafkaTopic;
+#end
+
+#if( $backends.contains("S3"))
+    @EndpointInject("mock:resultS3Bucket")
+    protected MockEndpoint resultS3Bucket;
+#end
+
+  private Map<String, Object> headers;
+
+  @BeforeAll
+  public void setup() throws Exception {
+
+    s3ClientManager.createBucket(northBoundBucketName);
+
+#if( $backends.contains("S3"))
+    s3ClientManager.createBucket(southBoundBucketName);
+#end
+
+
+    var modelContext = camelContext.getCamelContextExtension().getContextPlugin(ModelCamelContext.class);
+
+    var routeDefinition = new RouteDefinition();
+    routeDefinition.from("direct:test")
+        .setHeader(AWS2S3Constants.KEY, simple("{{${serviceName.toLowerCase()}.northbound-prefix}}"))
+        .to("aws2-s3://{{${serviceName.toLowerCase()}.northbound-bucket}}");
+
+    modelContext.addRouteDefinition(routeDefinition);
+
+#if($backendJmsOperations.contains("CRO"))
+    var routeJmsSouthbound = new RouteDefinition();
+    routeJmsSouthbound.from("jms:queue:{{${serviceName.toLowerCase()}-southbound-queue}}?disableReplyTo=true&jmsMessageType=Text")
+        .to("mock:resultJmsQueue");
+
+    modelContext.addRouteDefinition(routeJmsSouthbound);
+#end
+
+#if($backendKafkaOperations.contains("CRO"))
+    var routeKafkaSouthbound = new RouteDefinition();
+    routeKafkaSouthbound.from("kafka:{{${serviceName.toLowerCase()}-southbound-topic}}")
+        .to("mock:resultKafkaTopic");
+
+    modelContext.addRouteDefinition(routeKafkaSouthbound);
+#end
+
+#if( $backends.contains("S3"))
+    var routeS3Southbound = new RouteDefinition();
+    routeS3Southbound.from("aws2-s3://{{${serviceName.toLowerCase()}-southbound-bucket}}?prefix={{${serviceName.toLowerCase()}-southbound-key}}")
+        .to("mock:resultS3Bucket");
+
+    modelContext.addRouteDefinition(routeS3Southbound);
+#end
+
+
+    // add a new endpoint to the end of routeGetCustomerOrders to read the response
+    AdviceWith.adviceWith(camelContext, "postOrderRoute",
+        a -> a.weaveAddLast().to("mock:result"));
+
+#if($interfaces.contains("JMS"))
+      // add a new endpoint to the beginning of errorHandlerDirectComponent to read the errors
+      AdviceWith.adviceWith(camelContext, "errorHandlerDirectComponent",
+          a -> a.weaveAddFirst().to("mock:error"));
+#else
+      // add a new endpoint to the end of errorHandlerDirectComponent to read the errors
+      AdviceWith.adviceWith(camelContext, "errorHandlerDirectComponent",
+          a -> a.weaveAddLast().to("mock:error"));
+#end
+
+#if( $framework.equals("SPRINGBOOT"))
+      camelContext.start();
+#end
+
+  }
+
+
+  @BeforeEach
+  public void setupEndpoints() {
+    headers =
+        Map.of(
+            CONTENT_TYPE, APPLICATION_JSON,
+            HttpHeaders.ACCEPT, "*/*",
+            "CamelHttpMethod", "POST",
+            "CamelHttpCharacterEncoding", "UTF-8",
+            "CamelHttpQuery", "null",
+            "Accept-Encoding", "gzip, deflate, br");
+
+#if( $backends.contains("REST") || $backends.contains("SOAP") )
+      wireMockServer.resetRequests();
+#end
+
+    resultEndpoint.reset();
+    mockErrorEndpoint.reset();
+#if($backendJmsOperations.contains("CRO"))
+    resultJmsQueue.reset();
+#end
+#if($backendKafkaOperations.contains("CRO"))
+    resultKafkaTopic.reset();
+#end
+#if( $backends.contains("S3"))
+      resultS3Bucket.reset();
+#end
+  }
+
+#if($backendRestOperations.contains("CRO"))
+  private static Stream<Arguments> fileNames(){
+    return Stream.of(
+        arguments("/data/inttest/domain/s3/s3-order-withid-for-restbackenderror-request-400.csv", "/data/inttest/infra/rest/rest-order-message-400.json"),
+        arguments("/data/inttest/domain/s3/s3-order-withid-for-restbackenderror-request-404.csv", "/data/inttest/infra/rest/rest-order-message-404.json"),
+        arguments("/data/inttest/domain/s3/s3-order-withid-for-restbackenderror-request-500.csv", "/data/inttest/infra/rest/rest-order-message-500.json")
+    );
+  }
+#end
+
+  @Test
+  @Order(1)
+  void given_ValidOrder_When_OrderRouteCalled_Then_ResultIsOk() throws Exception {
+
+    producerTemplate.sendBodyAndHeaders("direct:test", readResource("/data/inttest/domain/s3/s3-order-request.csv"), headers);
+
+    // wait till the route is processed.
+    await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+
+      // check that route processed successfully and reached to the end
+      assertThat(resultEndpoint.getReceivedExchanges()).hasSize(1);
+      Object result = resultEndpoint.getReceivedExchanges().get(0).getIn().getBody();
+
+      assertThat(result).isNull();
+
+#if($backendRestOperations.contains("CRO"))
+        // check the json message sent to the rest backend
+        wireMockServer.verify(postRequestedFor(urlEqualTo(uriPostPsimOrdersApiUri))
+            .withRequestBody(equalToJson(readResource("/data/inttest/infra/rest/rest-order-message.json"))));
+#end
+
+#if($backendSoapOperations.contains("CRO"))
+        // check the xml message sent to the soap backend
+        wireMockServer.verify(postRequestedFor(urlEqualTo(uriNptmSendMessagesApiUri))
+            .withRequestBody(equalToXml(readResource("/data/inttest/infra/soap/soap-order-message.xml"))));
+#end
+
+#if($backendJmsOperations.contains("CRO"))
+        // check the json message sent to the artemis queue
+        assertThat(resultJmsQueue.getReceivedExchanges()).hasSize(1);
+        assertThat(resultJmsQueue.getReceivedExchanges().get(0).getIn().getBody(String.class))
+            .isEqualTo(readResource("/data/inttest/infra/jms/jms-order-message.json"));
+#end
+
+#if($backendKafkaOperations.contains("CRO"))
+        // check the json message sent to the kafka topic
+        assertThat(resultKafkaTopic.getReceivedExchanges()).hasSize(1);
+        assertThat(resultKafkaTopic.getReceivedExchanges().get(0).getIn().getBody(String.class))
+            .isEqualTo(readResource("/data/inttest/infra/kafka/kafka-order-message.json"));
+#end
+
+#if( $backends.contains("S3"))
+      // check the json message sent to the kafka topic
+      assertThat(resultS3Bucket.getReceivedExchanges()).hasSize(1);
+      assertThat(resultS3Bucket.getReceivedExchanges().get(0).getIn().getBody(String.class))
+          .isEqualTo(readResource("/data/inttest/infra/s3/s3-order-message.csv").replaceAll("\\r?\\n", "\r\n"));
+#end
+    });
+  }
+
+#if($backendRestOperations.contains("CRO"))
+
+    @ParameterizedTest
+    @MethodSource("fileNames")
+    @Order(2)
+    void given_ValidOrder_When_ErrorReceivedFromRestBackendInTheOrderRouteCall_Then_ErrorFilesAreGenerated(
+        String requestBodyFile,
+        String responseBodyFile
+    ) throws Exception {
+
+      producerTemplate.sendBodyAndHeaders("direct:test", readResource(requestBodyFile), headers);
+
+      // wait till the route is processed.
+      await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+
+        // check that route reached to the end
+        assertThat(mockErrorEndpoint.getReceivedExchanges()).hasSize(1);
+        Object result = mockErrorEndpoint.getReceivedExchanges().get(0).getIn().getBody();
+
+        assertThat(result).isNull();
+
+
+#if($backendRestOperations.contains("CRO"))
+          // check the json message sent to the rest backend
+          wireMockServer.verify(postRequestedFor(urlEqualTo(uriPostPsimOrdersApiUri))
+              .withRequestBody(equalToJson(readResource(responseBodyFile))));
+#end
+
+#if($backendSoapOperations.contains("CRO"))
+          // check that soap backend was not called
+          wireMockServer.verify(0, postRequestedFor(urlEqualTo(uriNptmSendMessagesApiUri)));
+#end
+
+#if($backendJmsOperations.contains("CRO"))
+          // check that no messages put to the artemis queue
+          assertThat(resultJmsQueue.getReceivedExchanges()).hasSize(0);
+#end
+
+#if($backendKafkaOperations.contains("CRO"))
+          // check that no messages put to the kafka topic
+          assertThat(resultKafkaTopic.getReceivedExchanges()).hasSize(0);
+#end
+#if( $backends.contains("S3"))
+          // check that no files put to the s3 bucket
+          assertThat(resultS3Bucket.getReceivedExchanges()).hasSize(0);
+#end
+      });
+    }
+#end
+
+#if($backendSqlOperations.contains("CRO"))
+  @Test
+  #if(!$backends.contains("REST"))
+    @Order(2)
+  #elseif( $backends.contains("REST"))
+    @Order(3)
+  #end
+    void given_ValidOrder_When_FunctionalSqlErrorReceivedFromDbBackendInTheOrderRouteCall_Then_ResultIsBadRequest()
+      throws Exception {
+
+      producerTemplate.sendBodyAndHeaders("direct:test", readResource("/data/inttest/domain/s3/s3-order-withid-for-dbbackenderror-request.csv"), headers);
+
+      // wait till the route is processed.
+      await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+
+      // check that route reached to the end
+      assertThat(mockErrorEndpoint.getReceivedExchanges()).hasSize(1);
+      Object result = mockErrorEndpoint.getReceivedExchanges().get(0).getIn().getBody();
+
+      assertThat(result).isNull();
+
+
+#if($backendRestOperations.contains("CRO"))
+        // check the json message sent to the rest backend
+        wireMockServer.verify(0, postRequestedFor(urlEqualTo(uriPostPsimOrdersApiUri)));
+#end
+
+#if($backendSoapOperations.contains("CRO"))
+        // check that soap backend was not called
+        wireMockServer.verify(0, postRequestedFor(urlEqualTo(uriNptmSendMessagesApiUri)));
+#end
+
+#if($backendJmsOperations.contains("CRO"))
+        // check that no messages put to the artemis queue
+        assertThat(resultJmsQueue.getReceivedExchanges()).hasSize(0);
+#end
+
+#if($backendKafkaOperations.contains("CRO"))
+        // check that no messages put to the kafka topic
+        assertThat(resultKafkaTopic.getReceivedExchanges()).hasSize(0);
+#end
+#if( $backends.contains("S3"))
+        // check that no files put to the s3 bucket
+        assertThat(resultS3Bucket.getReceivedExchanges()).hasSize(0);
+#end
+    });
+  }
+#end
+
+#if($backendSoapOperations.contains("CRO"))
+  @Test
+  #if(!$backends.contains("REST") && !$backends.contains("SQL"))
+    @Order(2)
+  #elseif( $backends.contains("REST") && !$backends.contains("SQL"))
+  @Order(3)
+  #elseif( !$backends.contains("REST") && $backends.contains("SQL"))
+  @Order(3)
+  #elseif($backends.contains("REST") && $backends.contains("SQL"))
+  @Order(4)
+  #end
+  void given_ValidOrder_When_ErrorReceivedFromSoapBackendInTheOrderRouteCall_Then_ResultIsServerError()
+      throws Exception {
+
+    producerTemplate.sendBodyAndHeaders("direct:test", readResource("/data/inttest/domain/s3/s3-order-withid-for-soapbackenderror-request-500.csv"), headers);
+
+    // wait till the route is processed.
+    await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+
+      // check that route reached to the end
+      assertThat(mockErrorEndpoint.getReceivedExchanges()).hasSize(1);
+      Object result = mockErrorEndpoint.getReceivedExchanges().get(0).getIn().getBody();
+
+      assertThat(result).isNull();
+
+#if($backendRestOperations.contains("CRO"))
+        // check the json message sent to the rest backend
+        wireMockServer.verify(postRequestedFor(urlEqualTo(uriPostPsimOrdersApiUri))
+            .withRequestBody(equalToJson(readResource("/data/inttest/infra/rest/rest-order-message.json"))));
+#end
+
+#if($backendSoapOperations.contains("CRO"))
+        // check the xml message sent to the soap backend
+        wireMockServer.verify(postRequestedFor(urlEqualTo(uriNptmSendMessagesApiUri))
+            .withRequestBody(equalToXml(readResource("/data/inttest/infra/soap/soap-order-message-500.xml"))));
+#end
+
+#if($backendJmsOperations.contains("CRO"))
+        // check the json message sent to the artemis queue
+      assertThat(resultJmsQueue.getReceivedExchanges()).hasSize(1);
+      assertThat(resultJmsQueue.getReceivedExchanges().get(0).getIn().getBody(String.class))
+          .isEqualTo(readResource("/data/inttest/infra/jms/jms-order-message-vfix.json"));
+#end
+
+#if($backendKafkaOperations.contains("CRO"))
+        // check that no messages put to the kafka topic
+        assertThat(resultKafkaTopic.getReceivedExchanges()).hasSize(0);
+#end
+#if( $backends.contains("S3"))
+        // check that no files put to the s3 bucket
+        assertThat(resultS3Bucket.getReceivedExchanges()).hasSize(0);
+#end
+    });
+  }
+#end
+
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OrderEvent>
+    <eventType>CREATEORDER</eventType>
+    <transactionId>d37e7a82-41aa-4544-b54f-68608045e53c</transactionId>
+    <requestId>c5c6b74b-a77f-4715-863e-ad57aaca38b4</requestId>
+    <timestamp>2026-03-16T08:57:42.884461</timestamp>
+    <salesChannel>ONLINE</salesChannel>
+    <id></id>
+    <order>
+        <id></id>
+        <salesChannel>ONLINE</salesChannel>
+        <status>Pending</status>
+        <items>
+            <item>
+                <id></id>
+                <productId>60-4</productId>
+                <productName>Product60-4</productName>
+                <quantity>1</quantity>
+                <price>10.2</price>
+            </item>
+            <item>
+                <id></id>
+                <productId>60-3</productId>
+                <productName>Product60-3</productName>
+                <quantity>2</quantity>
+                <price>15.3</price>
+            </item>
+        </items>
+    </order>
+</OrderEvent>

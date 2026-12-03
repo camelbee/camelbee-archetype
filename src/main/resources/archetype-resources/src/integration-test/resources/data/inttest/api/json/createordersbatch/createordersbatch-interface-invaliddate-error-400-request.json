@@ -1,0 +1,92 @@
+[
+  {
+    "id": null,
+    "salesChannel": "MOBILE_APP",
+    "status": "Pending",
+    "orderDate": "20224-09-21",
+    "lastUpdateTimestamp": null,
+    "items": [
+      {
+        "id": null,
+        "productId": "1001",
+        "productName": "Product1001",
+        "quantity": 1,
+        "price": 20.0
+      },
+      {
+        "id": null,
+        "productId": "1002",
+        "productName": "Product1002",
+        "quantity": 3,
+        "price": 13.5
+      },
+      {
+        "id": null,
+        "productId": "1003",
+        "productName": "Product1003",
+        "quantity": 2,
+        "price": 3.2
+      }
+    ]
+  },
+  {
+    "id": null,
+    "salesChannel": "ONLINE",
+    "status": "Pending",
+    "orderDate": null,
+    "lastUpdateTimestamp": null,
+    "items": [
+      {
+        "id": null,
+        "productId": "2001",
+        "productName": "Product2001",
+        "quantity": 3,
+        "price": 12.3
+      },
+      {
+        "id": null,
+        "productId": "2002",
+        "productName": "Product2002",
+        "quantity": 1,
+        "price": 23.5
+      },
+      {
+        "id": null,
+        "productId": "2003",
+        "productName": "Product2003",
+        "quantity": 5,
+        "price": 1.2
+      }
+    ]
+  },
+  {
+    "id": null,
+    "salesChannel": "ONLINE",
+    "status": "Pending",
+    "orderDate": null,
+    "lastUpdateTimestamp": null,
+    "items": [
+      {
+        "id": null,
+        "productId": "3001",
+        "productName": "Product3001",
+        "quantity": 2,
+        "price": 10.0
+      },
+      {
+        "id": null,
+        "productId": "3002",
+        "productName": "Product3002",
+        "quantity": 8,
+        "price": 1.5
+      },
+      {
+        "id": null,
+        "productId": "3003",
+        "productName": "Product3003",
+        "quantity": 1,
+        "price": 30.2
+      }
+    ]
+  }
+]

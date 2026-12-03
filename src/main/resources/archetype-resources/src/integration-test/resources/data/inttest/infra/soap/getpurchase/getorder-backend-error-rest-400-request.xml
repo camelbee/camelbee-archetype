@@ -1,0 +1,10 @@
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <ns2:GetPurchase xmlns:ns2="http://www.camelbee.io/purchases/">
+    
+    <id>2</id>
+    <salesChannel>ONLINE</salesChannel>
+
+    </ns2:GetPurchase>
+  </soap:Body>
+</soap:Envelope>

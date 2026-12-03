@@ -1,0 +1,1382 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.camelbee</groupId>
+    <artifactId>camelbee-springboot-starter</artifactId>
+    <version>4.2.0</version>
+  </parent>
+
+  <artifactId>${artifactId}</artifactId>
+  <version>${version}</version>
+  <packaging>jar</packaging>
+
+  <name>${artifactId}</name>
+  <description>CamelBee ${serviceName.toLowerCase()} API</description>
+
+  <properties>
+    <!-- ... -->
+#if( $interfaces.contains("MCP"))
+    <!-- Required so Spring AI MCP resolves real Java parameter names via reflection
+         instead of javac's default argN placeholders (@McpToolParam has no name attribute). -->
+    <maven.compiler.parameters>true</maven.compiler.parameters>
+#end ## end of MCP if
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!--
+          MCP version management (spring-ai-bom import + json-schema-validator pin) and langchain4j
+          version management (langchain4j-bom import) now live in the camelbee-springboot-dependencies
+          BOM, inherited via the parent above.
+      -->
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-mapstruct-starter</artifactId>
+    </dependency>
+
+    #if( $interfaces.contains("JMS") || $backends.contains("JMS"))
+    <!-- JMS -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-artemis</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-jms-starter</artifactId>
+    </dependency>
+    #end ## end of JMS if
+    #if( $interfaces.contains("AMQP") || $backends.contains("AMQP"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-amqp-starter</artifactId>
+    </dependency>
+    #end ## end of AMQP if
+
+    #if( $interfaces.contains("GRAPHQL"))
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-graphql</artifactId>
+    </dependency>
+    #end ## end of GRAPHQL if
+
+    #if($interfaces.contains("SQL") || $backends.contains("SQL") || $interfaces.contains("JPA") || $backends.contains("JPA"))
+
+    <!-- jdbc component is needed to run the sql statements to reset test data-->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-jdbc-starter</artifactId>
+    </dependency>
+
+    #if($interfaces.contains("JPA") || $backends.contains("JPA"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-jpa-starter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa</artifactId>
+    </dependency>
+    #end ## end of JPA if
+
+    #if($interfaces.contains("SQL") || $backends.contains("SQL"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-sql-starter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jdbc</artifactId>
+    </dependency>
+    #end ## end of interface or backends if
+
+    #if($interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+    <dependency>
+      <groupId>com.oracle.database.jdbc</groupId>
+      <artifactId>ojdbc11</artifactId>
+    </dependency>
+    #end
+
+    #if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("POSTGRESQL"))
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+    </dependency>
+    #end
+
+    #if($interfacesDetails.contains("MARIADB") || $backendsDetails.contains("MARIADB"))
+    <dependency>
+      <groupId>org.mariadb.jdbc</groupId>
+      <artifactId>mariadb-java-client</artifactId>
+    </dependency>
+    #end
+
+    #if($interfacesDetails.contains("MYSQL") || $backendsDetails.contains("MYSQL"))
+    <dependency>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+    </dependency>
+    #end
+
+    #if($interfacesDetails.contains("MSSQL") || $backendsDetails.contains("MSSQL"))
+    <dependency>
+      <groupId>com.microsoft.sqlserver</groupId>
+      <artifactId>mssql-jdbc</artifactId>
+    </dependency>
+    #end
+
+    #if($interfacesDetails.contains("DB2") || $backendsDetails.contains("DB2"))
+    <dependency>
+      <groupId>com.ibm.db2</groupId>
+      <artifactId>jcc</artifactId>
+    </dependency>
+    #end
+
+#end ## end of interface or backends if
+
+
+    #if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
+    <!-- Kafka -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-kafka-starter</artifactId>
+    </dependency>
+    #if( $interfacesDetails.contains("SCHEMAREGISTRY") || $backendsDetails.contains("SCHEMAREGISTRY"))
+    <!--
+        Apicurio Registry serdes for Avro / Protobuf / JSON Schema. Apicurio's
+        serdes can also speak Confluent's wire format via Legacy4ByteIdHandler,
+        so the generated microservice can talk to either an Apicurio Registry
+        or a Confluent Schema Registry in production with the same code.
+    -->
+    #if( $interfacesDetails.contains("AVRO") || $backendsDetails.contains("AVRO"))
+    <dependency>
+      <groupId>io.apicurio</groupId>
+      <artifactId>apicurio-registry-serdes-avro-serde</artifactId>
+    </dependency>
+    #end
+    ## JSON Schema is intentionally NOT supported via Schema Registry in this
+    ## archetype. Apicurio's JSON Schema parser does not auto-derive schemas
+    ## from POJOs, so JSON+SR would require a separate schema-registration
+    ## bootstrap. JSON without SR works unchanged via Camel JSON marshal.
+    ## Protobuf is intentionally NOT supported via Schema Registry in this
+    ## archetype. Apicurio's protobuf serdes invoke methods that were removed
+    ## in protobuf-java 4.x (e.g. FileOptions.hasPhpGenericServices()), causing
+    ## NoSuchMethodError at runtime on Quarkus 3.30+ which brings protobuf-java
+    ## 4.x. PROTO without SR uses the standard Camel ByteArray + protobuf
+    ## marshal/unmarshal path and works on both SpringBoot and Quarkus.
+    #end ## end of SR
+    #end ## end of KAFKA
+    #if( $interfaces.contains("AWSS3") || $backends.contains("AWSS3"))
+    <!-- AWS S3 -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-aws2-s3-starter</artifactId>
+    </dependency>
+    #end ## end of AWSS3
+    #if( $interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ"))
+    <!-- RabbitMQ -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-spring-rabbitmq-starter</artifactId>
+    </dependency>
+    <!--
+        Provides Spring Boot's RabbitMQ auto-configured ConnectionFactory (from
+        spring.rabbitmq.* in application.yml) that camel-spring-rabbitmq autowires.
+        Spring Boot 4 split this auto-config into its own module, so it is no
+        longer pulled in transitively by the Camel starter alone.
+    -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-amqp</artifactId>
+    </dependency>
+    #end ## end of RABBITMQ
+    #if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+    <!-- MQTT (Paho 5) -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-paho-mqtt5-starter</artifactId>
+    </dependency>
+    #end ## end of MQTT
+    #if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS"))
+    <!-- AWS SQS -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-aws2-sqs-starter</artifactId>
+    </dependency>
+    #end ## end of AWSSQS
+    #if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+    <!-- Cassandra CQL -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-cassandraql-starter</artifactId>
+    </dependency>
+    <!--
+        Provides Spring Boot's auto-configured CqlSession bean (from
+        spring.cassandra.* in application.yml) that the cassandra routes
+        autowire. Spring Boot 4 split this auto-config into its own module,
+        so it is no longer pulled in transitively by the Camel starter alone.
+    -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-cassandra</artifactId>
+    </dependency>
+    #end ## end of CASSANDRA
+    #if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+    <!-- MongoDB -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-mongodb-starter</artifactId>
+    </dependency>
+    #end ## end of MONGODB
+    #if( $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+    <!-- AWS DynamoDB -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-aws2-ddb-starter</artifactId>
+    </dependency>
+    #end ## end of AWSDYNAMODB
+    #if( $backends.contains("AWSSNS"))
+    <!-- AWS SNS -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-aws2-sns-starter</artifactId>
+    </dependency>
+    #end ## end of AWSSNS
+    #if( $backends.contains("CACHE"))
+    <!-- CACHE: $backendsDetails — Camel component brings transitive cache client dependencies -->
+    #if( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-spring-redis-starter</artifactId>
+    </dependency>
+    <!--
+        Provides Spring Boot's auto-configured stringRedisTemplate bean (from
+        spring.data.redis.* in application.yml) that the cache routes reference
+        via redisTemplate=${symbol_pound}stringRedisTemplate. Spring Boot 4 split this
+        auto-config into its own module, so it is no longer pulled in
+        transitively by the Camel starter alone.
+    -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
+    #elseif( $backendsDetails.contains("CAFFEINE"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-caffeine-starter</artifactId>
+    </dependency>
+    #elseif( $backendsDetails.contains("INFINISPAN"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-infinispan-starter</artifactId>
+    #if( $backends.contains("JPA") || $interfaces.contains("JPA"))
+      <exclusions>
+        <!-- infinispan-query pins hibernate-models 1.0.1, which shadows the 1.1.x that
+             hibernate-core 7.4+ (JPA) needs and breaks EntityManagerFactory bootstrap
+             (OrmAnnotationDescriptor NoSuchMethodError). The generated CACHE routes never
+             use Infinispan query, so dropping its hibernate-models is safe. -->
+        <exclusion>
+          <groupId>org.hibernate.models</groupId>
+          <artifactId>hibernate-models</artifactId>
+        </exclusion>
+      </exclusions>
+    #end
+    </dependency>
+    #end
+    #end ## end of CACHE
+
+    #if( $backends.contains("LANGCHAIN4JAGENT"))
+    <!-- LANGCHAIN4JAGENT: $backendsDetails — provider axis (OPENAI | ANTHROPIC | MISTRALAI | OLLAMA) + optional MCP tool-calling flag -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-langchain4j-agent-starter</artifactId>
+    </dependency>
+    #if( $backendsDetails.contains("OPENAI"))
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-open-ai</artifactId>
+    </dependency>
+    #elseif( $backendsDetails.contains("ANTHROPIC"))
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-anthropic</artifactId>
+    </dependency>
+    #elseif( $backendsDetails.contains("MISTRALAI"))
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-mistral-ai</artifactId>
+    </dependency>
+    #elseif( $backendsDetails.contains("OLLAMA"))
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-ollama</artifactId>
+    </dependency>
+    #end
+    #if( $backendsDetails.contains("MCP"))
+    <!-- MCP tool-calling: LangChain4j's own MCP client, not Camel's MCP server component -->
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-mcp</artifactId>
+    </dependency>
+    #end
+    #end ## end of LANGCHAIN4JAGENT
+
+    #if( $backends.contains("LANGCHAIN4JEMBEDDING"))
+    <!-- LANGCHAIN4JEMBEDDING: $backendsDetails — vector-store vendor axis (WEAVIATE | QDRANT | PGVECTOR | INMEMORY) -->
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-langchain4j-embeddings-starter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-langchain4j-embeddingstore-starter</artifactId>
+    </dependency>
+    <!-- Default embedding model: bundled ONNX model, no API key required, regardless of store vendor -->
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-embeddings-all-minilm-l6-v2</artifactId>
+    </dependency>
+    #if( $backendsDetails.contains("WEAVIATE"))
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-weaviate</artifactId>
+    </dependency>
+    #elseif( $backendsDetails.contains("QDRANT"))
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-qdrant</artifactId>
+    </dependency>
+    #elseif( $backendsDetails.contains("PGVECTOR"))
+    <dependency>
+      <groupId>dev.langchain4j</groupId>
+      <artifactId>langchain4j-pgvector</artifactId>
+    </dependency>
+    #end
+    <!-- INMEMORY needs no extra dependency — InMemoryEmbeddingStore ships in langchain4j-core, already
+         pulled in transitively by the starters above. -->
+    #end ## end of LANGCHAIN4JEMBEDDING
+
+    #if( $interfaces.contains("MCP"))
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
+    </dependency>
+    #end
+
+    #if( $interfaces.contains("REST"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-platform-http-starter</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-rest-openapi-starter</artifactId>
+    </dependency>
+    #end
+
+    #if( $interfaces.contains("REST") || $backends.contains("REST") || $interfaces.contains("MCP") || $interfaces.contains("GRAPHQL") || $interfaces.contains("SOAP"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-http-starter</artifactId>
+    </dependency>
+    #end
+
+    #if( $interfaces.contains("REST") || $interfaces.contains("MCP") || $backends.contains("REST") ||  $interfaces.contains("SOAP") || $backends.contains("SOAP") || $interfacesDetails.contains("JSON") || $interfacesDetails.contains("CSVJ") || $backendsDetails.contains("JSON"))
+    <dependency>
+      <groupId>io.swagger.core.v3</groupId>
+      <artifactId>swagger-annotations-jakarta</artifactId>
+    </dependency>
+    #end
+
+    #if( $interfaces.contains("WEBSOCKET"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-vertx-websocket-starter</artifactId>
+    </dependency>
+    #end
+
+    #if( $interfaces.contains("SOAP") || $backends.contains("SOAP"))
+    <dependency>
+      <groupId>jakarta.xml.ws</groupId>
+      <artifactId>jakarta.xml.ws-api</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-cxf-soap-starter</artifactId>
+    </dependency>
+
+    #if( $interfaces.contains("SOAP"))
+    <dependency>
+      <groupId>com.sun.xml.messaging.saaj</groupId>
+      <artifactId>saaj-impl</artifactId>
+    </dependency>
+    #end
+
+    #end ## end of SOAP
+
+
+#if( $backends.contains("REST") || $backends.contains("SOAP") || $backends.contains("GRPC") || ($backends.contains("LANGCHAIN4JAGENT") && ($backendsDetails.contains("OPENAI") || $backendsDetails.contains("ANTHROPIC") || $backendsDetails.contains("MISTRALAI"))))
+    <dependency>
+      <groupId>org.wiremock</groupId>
+      <artifactId>wiremock</artifactId>
+    </dependency>
+#end
+
+
+#if( $interfaces.contains("FILE") || $interfaces.contains("FTP") || $interfaces.contains("SFTP") || $interfaces.contains("S3") || $backends.contains("FILE") || $backends.contains("FTP") || $backends.contains("SFTP") || $backends.contains("S3"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-bindy-starter</artifactId>
+    </dependency>
+#end
+
+#if( $interfaces.contains("FTP") || $interfaces.contains("SFTP") || $backends.contains("FTP") || $backends.contains("SFTP"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-ftp-starter</artifactId>
+    </dependency>
+#end
+
+#if( $interfaces.contains("SOAP") || $backends.contains("SOAP") || $interfacesDetails.contains("XML") || $interfacesDetails.contains("CSVX") || $backendsDetails.contains("XML"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-jaxb-starter</artifactId>
+    </dependency>
+#end
+
+#if( $interfaces.contains("GRPC") || $backends.contains("GRPC") || $interfacesDetails.contains("PROTO") || $interfacesDetails.contains("CSVP") || $backendsDetails.contains("PROTO"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-protobuf-starter</artifactId>
+    </dependency>
+#end
+
+
+#if( !$interfaces.contains("GRPC") && !$backends.contains("GRPC") && ($interfacesDetails.contains("PROTO") || $interfacesDetails.contains("CSVP") || $backendsDetails.contains("PROTO")))
+    <dependency>
+      <groupId>com.google.api.grpc</groupId>
+      <artifactId>proto-google-common-protos</artifactId>
+    </dependency>
+#end
+
+
+#if( $interfacesDetails.contains("AVRO") || $interfacesDetails.contains("CSVA") || $backendsDetails.contains("AVRO"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-avro-starter</artifactId>
+    </dependency>
+#end
+
+#if( $interfacesDetails.contains("CSV"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-base64-starter</artifactId>
+    </dependency>
+#end
+
+#if( $interfaces.contains("SOAP") || $backends.contains("SOAP"))
+  <!-- SOAP exposed and we want to use LocalDate instead of XMLGregoriaonUtilDate
+      so we need to enable xjc plguin for cxf-codegen-plugin and a bindings.xml
+  -->
+    <dependency>
+      <groupId>org.apache.cxf.xjc-utils</groupId>
+      <artifactId>cxf-xjc-runtime</artifactId>
+    </dependency>
+#end
+
+    <dependency>
+      <groupId>net.logstash.logback</groupId>
+      <artifactId>logstash-logback-encoder</artifactId>
+    </dependency>
+
+#if( $interfaces.contains("GRPC") || $backends.contains("GRPC"))
+    <dependency>
+      <groupId>org.apache.camel.springboot</groupId>
+      <artifactId>camel-grpc-starter</artifactId>
+    </dependency>
+
+    <!-- Required for generating gRPC service classes that reference javax annotations -->
+    <dependency>
+      <groupId>javax.annotation</groupId>
+      <artifactId>javax.annotation-api</artifactId>
+    </dependency>
+#end
+
+    <!--
+      Spring Boot 4.x ships Jackson 3 (tools.jackson) as the primary Jackson, but Camel 4.x
+      (camel-jackson) and the CamelBee routes use Jackson 2 (com.fasterxml.jackson). The Jackson 2
+      JavaTimeModule (com.fasterxml.jackson.datatype.jsr310) is no longer pulled in transitively,
+      so it must be added explicitly at RUNTIME scope: Camel's .marshal()/.unmarshal().json() needs
+      it to (de)serialize java.time fields (OffsetDateTime, LocalDateTime) in the running app — e.g.
+      the REST JSON response and any JSON backend. With it only on the test classpath, integration
+      tests pass but the dockerized app (black-box tests / production) fails on date (un)marshaling.
+      jackson-databind 2.x is already a compile dependency via camel-jackson.
+      Version is managed by the spring-boot-dependencies jackson-2-bom.
+    -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.datatype</groupId>
+      <artifactId>jackson-datatype-jsr310</artifactId>
+    </dependency>
+
+  </dependencies>
+
+  <!-- BUILD: Define specific build plugins here -->
+  <build>
+
+##    #if( $interfaces.contains("REST") || $interfacesDetails.contains("PROTO") || $interfacesDetails.contains("CSVP") || $backendsDetails.contains("PROTO"))
+#if( $interfacesDetails.contains("PROTO") || $interfacesDetails.contains("CSVP") || $backendsDetails.contains("PROTO") || $interfaces.contains("GRPC") || $backends.contains("GRPC"))
+    <extensions>
+      <!-- This is needed if you are using Maven 3.5.0 or later -->
+      <extension>
+        <groupId>kr.motd.maven</groupId>
+        <artifactId>os-maven-plugin</artifactId>
+      </extension>
+    </extensions>
+#end
+
+    <plugins>
+      ## if any interface or backend uses json data then we need to create java classes from related openapi yamls
+#if( $interfaces.contains("WEBSOCKET") || $interfaces.contains("MCP") ||  $interfaces.contains("REST") || $backends.contains("REST") || $interfacesDetails.contains("JSON") || $interfacesDetails.contains("CSVJ") || $backendsDetails.contains("JSON"))
+      <!-- OpenApi Generator -->
+      <plugin>
+        <groupId>org.openapitools</groupId>
+        <artifactId>openapi-generator-maven-plugin</artifactId>
+        <version>${openapi-generator-maven-plugin.version}</version>
+        <executions>
+          #if( $interfaces.contains("REST"))
+          <!-- Microservice exposes REST api, we need to create camel restconfiguration via rest-openapi and model classes using the order-api.yaml  -->
+          <execution>
+            <id>generate-rest-sources-api</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <output>${project.build.directory}/generated-sources/openapi</output>
+              <inputSpec>${project.basedir}/src/main/resources/openapi/order-api.yaml</inputSpec>
+              <generatorName>spring</generatorName>
+              <generateApis>false</generateApis>
+              <generateSupportingFiles>false</generateSupportingFiles>
+              <modelPackage>${package}.model.api.json</modelPackage>
+              <configOptions>
+                <skipDefaultInterface>true</skipDefaultInterface>
+                <useBeanValidation>true</useBeanValidation>
+                <sourceFolder>src/main/java</sourceFolder>
+                <interfaceOnly>true</interfaceOnly>
+                <singleContentTypes>true</singleContentTypes>
+                <useTags>true</useTags>
+                <oas3>true</oas3>
+                <useSpringBoot3>true</useSpringBoot3>
+              </configOptions>
+            </configuration>
+          </execution>
+          #end
+
+          #if( $interfaces.contains("MCP"))
+          <execution>
+            <id>generate-mcp-sources-api</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <output>${project.build.directory}/generated-sources/openapi</output>
+              <inputSpec>${project.basedir}/src/main/resources/mcp/order-mcp-api.yaml</inputSpec>
+              <generatorName>spring</generatorName>
+              <generateApis>false</generateApis>
+              <generateSupportingFiles>false</generateSupportingFiles>
+              <modelPackage>${package}.model.api.mcp</modelPackage>
+              <configOptions>
+                <skipDefaultInterface>true</skipDefaultInterface>
+                <useBeanValidation>true</useBeanValidation>
+                <sourceFolder>src/main/java</sourceFolder>
+                <interfaceOnly>true</interfaceOnly>
+                <singleContentTypes>true</singleContentTypes>
+                <useTags>true</useTags>
+                <oas3>true</oas3>
+                <useSpringBoot3>true</useSpringBoot3>
+              </configOptions>
+            </configuration>
+          </execution>
+          #end
+
+          #if( $backends.contains("REST"))
+          <!-- Microservice calls a backend REST api, we need to create model classes using the purchase-api.yaml  -->
+          <execution>
+            <id>generate-rest-sources-infra</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <output>${project.build.directory}/generated-sources/openapi</output>
+              <inputSpec>${project.basedir}/src/main/resources/backends/openapi/purchase-api.yaml</inputSpec>
+              <generatorName>spring</generatorName>
+              <generateApis>false</generateApis>
+              <generateSupportingFiles>false</generateSupportingFiles>
+              <modelPackage>${package}.model.infra.json</modelPackage>
+              <configOptions>
+                <skipDefaultInterface>true</skipDefaultInterface>
+                <useBeanValidation>true</useBeanValidation>
+                <sourceFolder>src/main/java</sourceFolder>
+                <interfaceOnly>true</interfaceOnly>
+                <singleContentTypes>true</singleContentTypes>
+                <useTags>true</useTags>
+                <oas3>true</oas3>
+                <useSpringBoot3>true</useSpringBoot3>
+              </configOptions>
+            </configuration>
+          </execution>
+          #end
+          #if( !$interfaces.contains("REST") && ($interfacesDetails.contains("JSON") || $interfacesDetails.contains("CSVJ")))
+          <execution>
+            <id>generate-rest-sources-api</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <output>${project.build.directory}/generated-sources/json</output>
+              <inputSpec>${project.basedir}/src/main/resources/json/order.yaml</inputSpec>
+              <generatorName>spring</generatorName>
+              <generateApis>false</generateApis>
+              <generateSupportingFiles>false</generateSupportingFiles>
+              <modelPackage>${package}.model.api.json</modelPackage>
+              <configOptions>
+                <skipDefaultInterface>true</skipDefaultInterface>
+                <useBeanValidation>true</useBeanValidation>
+                <sourceFolder>src/main/java</sourceFolder>
+                <interfaceOnly>true</interfaceOnly>
+                <singleContentTypes>true</singleContentTypes>
+                <useTags>true</useTags>
+                <oas3>true</oas3>
+                <useSpringBoot3>true</useSpringBoot3>
+              </configOptions>
+            </configuration>
+          </execution>
+          #end
+          #if( !$backends.contains("REST") && $backendsDetails.contains("JSON"))
+          <execution>
+            <id>generate-rest-sources-infra</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <output>${project.build.directory}/generated-sources/json</output>
+              <inputSpec>${project.basedir}/src/main/resources/backends/json/purchase.yaml</inputSpec>
+              <generatorName>spring</generatorName>
+              <generateApis>false</generateApis>
+              <generateSupportingFiles>false</generateSupportingFiles>
+              <modelPackage>${package}.model.infra.json</modelPackage>
+              <configOptions>
+                <skipDefaultInterface>true</skipDefaultInterface>
+                <useBeanValidation>true</useBeanValidation>
+                <sourceFolder>src/main/java</sourceFolder>
+                <interfaceOnly>true</interfaceOnly>
+                <singleContentTypes>true</singleContentTypes>
+                <useTags>true</useTags>
+                <oas3>true</oas3>
+                <useSpringBoot3>true</useSpringBoot3>
+              </configOptions>
+            </configuration>
+          </execution>
+          #end
+        </executions>
+      </plugin>
+      #end ## end of REST if
+
+
+#if( $interfacesDetails.contains("XML") || $interfacesDetails.contains("CSVX") || $backendsDetails.contains("XML"))   ## if any interface consumes xml data then we need to create java classes from order.xsd
+      <plugin>
+        <groupId>org.apache.cxf</groupId>
+        <artifactId>cxf-xjc-plugin</artifactId>
+        <version>${cxf-xjc-plugin.version}</version>
+        <configuration>
+          <extensions>
+            <extension>org.apache.cxf.xjcplugins:cxf-xjc-dv:${cxf-xjc-dv.version}</extension>
+          </extensions>
+        </configuration>
+        <executions>
+
+          #if( $interfacesDetails.contains("XML") || $interfacesDetails.contains("CSVX"))
+          <execution>
+            <id>generate-xml-sources-api</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>xsdtojava</goal>
+            </goals>
+            <configuration>
+              <sourceRoot>${project.build.directory}/generated-sources/xml</sourceRoot>
+              <xsdOptions>
+                <xsdOption>
+                  <xsd>${project.basedir}/src/main/resources/xml/order.xsd</xsd>
+                  <packagename>${package}.model.api.xml</packagename>
+                  <bindingFiles>
+                    <bindingFile>${project.basedir}/src/main/resources/xml/bindings.xjb</bindingFile>
+                  </bindingFiles>
+                </xsdOption>
+              </xsdOptions>
+            </configuration>
+          </execution>
+          #end
+          #if( $backendsDetails.contains("XML"))
+          <execution>
+            <id>generate-xml-sources-infra</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>xsdtojava</goal>
+            </goals>
+            <configuration>
+              <sourceRoot>${project.build.directory}/generated-sources/xml</sourceRoot>
+              <xsdOptions>
+                <xsdOption>
+                  <xsd>${project.basedir}/src/main/resources/backends/xml/purchase.xsd</xsd>
+                  <packagename>${package}.model.infra.xml</packagename>
+                  <bindingFiles>
+                    <bindingFile>${project.basedir}/src/main/resources/backends/xml/bindings.xjb</bindingFile>
+                  </bindingFiles>
+                </xsdOption>
+              </xsdOptions>
+            </configuration>
+          </execution>
+          #end
+
+        </executions>
+      </plugin>
+#end
+#if( $interfaces.contains("GRPC") || $backends.contains("GRPC") ||  $interfacesDetails.contains("PROTO") || $interfacesDetails.contains("CSVP") ||  $backendsDetails.contains("PROTO"))   ## if any interface or interface uses protobuf data then we need to create java classes from order.proto
+      <!-- Protobuf Maven Plugin -->
+      <!--
+        Using the org.xolstice protobuf-maven-plugin as it is the de-facto standard,
+        widely adopted, and battle-tested in production builds.
+        Chosen over io.github.ascopes as it has broader ecosystem adoption.
+      -->
+      <plugin>
+        <groupId>org.xolstice.maven.plugins</groupId>
+        <artifactId>protobuf-maven-plugin</artifactId>
+        <version>${protobuf-maven-plugin.version}</version>
+        <configuration>
+          <!-- Protoc compiler -->
+          <protocArtifact>com.google.protobuf:protoc:${protoc.version}:exe:${os.detected.classifier}</protocArtifact>
+#if( $interfaces.contains("GRPC") || $backends.contains("GRPC"))
+          <!-- This is required for gRPC code generation -->
+          <pluginId>grpc-java</pluginId>
+          <pluginArtifact>io.grpc:protoc-gen-grpc-java:${protoc-gen-grpc-java.version}:exe:${os.detected.classifier}</pluginArtifact>
+#end
+        </configuration>
+
+        <executions>
+#if( $interfacesDetails.contains("PROTO") || $interfacesDetails.contains("CSVP"))
+          <execution>
+            <id>generate-proto-sources-api</id>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <protoSourceRoot>${basedir}/src/main/resources/proto</protoSourceRoot>
+              <outputDirectory>${project.build.directory}/generated-sources/proto/api</outputDirectory>
+            </configuration>
+          </execution>
+#end
+
+#if( $backendsDetails.contains("PROTO"))
+          <execution>
+            <id>generate-proto-sources-infra</id>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <protoSourceRoot>${basedir}/src/main/resources/backends/proto</protoSourceRoot>
+              <outputDirectory>${project.build.directory}/generated-sources/proto/infra</outputDirectory>
+            </configuration>
+          </execution>
+#end
+
+#if( $interfaces.contains("GRPC"))
+          <execution>
+            <id>generate-grpc-proto-sources-model</id>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <protoSourceRoot>${basedir}/src/main/resources/grpc</protoSourceRoot>
+              <outputDirectory>${project.build.directory}/generated-sources/proto/grpc/model</outputDirectory>
+            </configuration>
+          </execution>
+
+          <execution>
+            <id>generate-grpc-proto-sources-api</id>
+            <goals>
+              <goal>compile-custom</goal>
+            </goals>
+            <configuration>
+              <protoSourceRoot>${basedir}/src/main/resources/grpc</protoSourceRoot>
+              <outputDirectory>${project.build.directory}/generated-sources/proto/grpc/api</outputDirectory>
+            </configuration>
+          </execution>
+#end
+
+#if( $backends.contains("GRPC"))
+          <execution>
+            <id>generate-grpc-proto-sources-backend-model</id>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <protoSourceRoot>${basedir}/src/main/resources/backends/grpc</protoSourceRoot>
+              <outputDirectory>${project.build.directory}/generated-sources/proto/grpc/backend/model</outputDirectory>
+            </configuration>
+          </execution>
+
+          <execution>
+            <id>generate-grpc-proto-sources-backend-api</id>
+            <goals>
+              <goal>compile-custom</goal>
+            </goals>
+            <configuration>
+              <protoSourceRoot>${basedir}/src/main/resources/backends/grpc</protoSourceRoot>
+              <outputDirectory>${project.build.directory}/generated-sources/proto/grpc/backend/api</outputDirectory>
+            </configuration>
+          </execution>
+
+          <!-- this execution is needed to create services.dsc file which Wiremock will use it for GRPC mocking -->
+          <execution>
+            <id>generate-descriptor-set</id>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <!-- Point to the grpc folder shown in your image -->
+              <protoSourceRoot>${basedir}/src/integration-test/resources/docker/wiremock/grpc</protoSourceRoot>
+
+              <!-- Descriptor set generation -->
+              <writeDescriptorSet>true</writeDescriptorSet>
+              <!-- Generated services.dsc will be copied to ${basedir}/src/integration-test/resources/docker/wiremock/grpc later with maven-resources-plugin-->
+              <descriptorSetFileName>services.dsc</descriptorSetFileName>
+              <includeDependenciesInDescriptorSet>true</includeDependenciesInDescriptorSet>
+              <descriptorSetOutputDirectory>${project.build.directory}</descriptorSetOutputDirectory>
+
+              <!-- Generated Java code will be deleted later with maven-clean-plugin-->
+              <outputDirectory>${project.build.directory}/generated-sources/proto/descriptor-dummy</outputDirectory>
+
+              <includes>
+                <include>purchase-service.proto</include>
+              </includes>
+
+              <attachProtoSources>false</attachProtoSources>
+              <clearOutputDirectory>false</clearOutputDirectory>
+            </configuration>
+          </execution>
+#end
+
+        </executions>
+      </plugin>
+
+#if( $backends.contains("GRPC"))
+      <!-- Copy the created services.dsc file under docker wiremock folder for Grpc backend mocking-->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copy-descriptor-set</id>
+            <phase>process-sources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${basedir}/src/integration-test/resources/docker/wiremock/grpc</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.build.directory}</directory>
+                  <includes>
+                    <include>services.dsc</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- Delete generated Java codes which creates dublicated classes from the Wiremock backend proto file-->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-clean-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>clean-descriptor-dummy-classes</id>
+            <phase>process-sources</phase>
+            <goals>
+              <goal>clean</goal>
+            </goals>
+            <configuration>
+              <excludeDefaultDirectories>true</excludeDefaultDirectories>
+              <filesets>
+                <fileset>
+                  <directory>${project.build.directory}/generated-sources/proto/descriptor-dummy</directory>
+                  <followSymlinks>false</followSymlinks>
+                </fileset>
+              </filesets>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+#end
+
+#end ## end of PROTOBUF if
+
+#if( $interfacesDetails.contains("AVRO") || $interfacesDetails.contains("CSVA") || $backendsDetails.contains("AVRO"))   ## if any interface consumes xml data then we need to create java classes from order.avsc
+      <!-- Avro Maven Plugin -->
+      <plugin>
+        <groupId>org.apache.avro</groupId>
+        <artifactId>avro-maven-plugin</artifactId>
+        <version>${avro-maven-plugin.version}</version>
+        <executions>
+#if( $interfacesDetails.contains("AVRO") || $interfacesDetails.contains("CSVA"))
+          <execution>
+            <id>generate-avro-sources-api</id>
+            <goals>
+              <goal>schema</goal>
+            </goals>
+            <phase>generate-sources</phase>
+            <configuration>
+              <sourceDirectory>${project.basedir}/src/main/resources/avro</sourceDirectory>
+              <outputDirectory>${project.build.directory}/generated-sources/avro</outputDirectory>
+            </configuration>
+          </execution>
+#end
+#if( $backendsDetails.contains("AVRO"))
+          <execution>
+            <id>generate-avro-sources-infra</id>
+            <goals>
+              <goal>schema</goal>
+            </goals>
+            <phase>generate-sources</phase>
+            <configuration>
+              <sourceDirectory>${project.basedir}/src/main/resources/backends/avro</sourceDirectory>
+              <outputDirectory>${project.build.directory}/generated-sources/avro</outputDirectory>
+            </configuration>
+          </execution>
+#end
+        </executions>
+      </plugin>
+#end ## end of AVRO if
+
+
+#if( $interfaces.contains("SOAP") || $backends.contains("SOAP"))
+      <!-- Generate classes using WSDLs -->
+      <plugin>
+        <groupId>org.apache.cxf</groupId>
+        <artifactId>cxf-codegen-plugin</artifactId>
+        <version>${cxf-codegen-plugin.version}</version>
+        <executions>
+#if( $interfaces.contains("SOAP"))
+          <execution>
+            <id>generate-soap-sources-api</id>
+            <phase>generate-sources</phase>
+            <configuration>
+              <sourceRoot>${project.build.directory}/generated-sources/cxf</sourceRoot>
+              <wsdlOptions>
+                <wsdlOption>
+                  <wsdl>${basedir}/src/main/resources/wsdl/OrderService.wsdl</wsdl>
+                  <bindingFiles>
+                    <bindingFile>${basedir}/src/main/resources/wsdl/bindings.xml</bindingFile>
+                  </bindingFiles>
+                  <!-- Enable XJC extensions to be enable bindings.xml and use LocalDate and LocalDateTime-->
+                  <extraargs>
+                    <extraarg>-xjc-Xts</extraarg>
+                    <extraarg>-p</extraarg>
+                    <extraarg>${package}.model.api.soap</extraarg>
+                  </extraargs>
+                </wsdlOption>
+              </wsdlOptions>
+            </configuration>
+            <goals>
+              <goal>wsdl2java</goal>
+            </goals>
+          </execution>
+#end
+#if( $backends.contains("SOAP"))
+          <execution>
+            <id>generate-soap-sources-infra</id>
+            <phase>generate-sources</phase>
+            <configuration>
+              <sourceRoot>${project.build.directory}/generated-sources/cxf</sourceRoot>
+              <wsdlOptions>
+                <wsdlOption>
+                  <wsdl>${basedir}/src/main/resources/backends/wsdl/PurchaseService.wsdl</wsdl>
+                  <bindingFiles>
+                    <bindingFile>${basedir}/src/main/resources/backends/wsdl/bindings.xml</bindingFile>
+                  </bindingFiles>
+                  <!-- Enable XJC extensions to be enable bindings.xml and use LocalDate and LocalDateTime-->
+                  <extraargs>
+                    <extraarg>-xjc-Xts</extraarg>
+                    <extraarg>-p</extraarg>
+                    <extraarg>${package}.model.infra.soap</extraarg>
+                  </extraargs>
+                </wsdlOption>
+              </wsdlOptions>
+            </configuration>
+            <goals>
+              <goal>wsdl2java</goal>
+            </goals>
+          </execution>
+#end
+        </executions>
+        <dependencies>
+          <dependency>
+            <groupId>org.apache.cxf.xjcplugins</groupId>
+            <artifactId>cxf-xjc-ts</artifactId>
+            <version>${cxf-xjc-ts.version}</version>
+          </dependency>
+        </dependencies>
+      </plugin>
+#end
+
+#if( $interfacesDetails.contains("XML") || $interfacesDetails.contains("CSVX") || $backendsDetails.contains("XML"))
+      <!-- Maven Replacer Plugin to add XmlRootElement annotations -->
+      <plugin>
+        <groupId>com.google.code.maven-replacer-plugin</groupId>
+        <artifactId>replacer</artifactId>
+        <version>${maven-replacer-plugin.version}</version>
+        <executions>
+          #if( $interfacesDetails.contains("XML") || $interfacesDetails.contains("CSVX"))
+          <execution>
+            <id>cleanup-specific-XmlRootElement-from-generated-Order-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <includes>
+                <include>**/*.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>@jakarta\.xml\.bind\.annotation\.XmlRootElement\(name = "Order"\)[ \t]*</token>
+                  <value></value>
+                </replacement>
+                <replacement>
+                  <token>@jakarta\.xml\.bind\.annotation\.XmlRootElement\(name = "Orders"\)[ \t]*</token>
+                  <value></value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          <execution>
+            <id>add-XmlRootElement-to-generated-Order-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <!--
+              XmlRootElement has to be added to the parent objectfor application/xml
+              Note: adding XmlRootElement annotation is also possible with the  cxf-xjc-plugin but this is
+              a cleaner approach.
+              -->
+              <includes>
+                <include>**/Order.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>public class</token>
+                  <value>@jakarta.xml.bind.annotation.XmlRootElement(name = "Order") public class</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          <execution>
+            <id>add-XmlRootElement-to-generated-Orders-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <!--
+              XmlRootElement has to be added to the parent objectfor application/xml
+              Note: adding XmlRootElement annotation is also possible with the  cxf-xjc-plugin but this is
+              a cleaner approach.
+              -->
+              <includes>
+                <include>**/Orders.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>public class</token>
+                  <value>@jakarta.xml.bind.annotation.XmlRootElement(name = "Orders") public class</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+
+          #if( $interfacesDetails.contains("XML"))
+          <!-- TODO burada websocket, netty var mi ve xml kullaniyorlar mi diye control ekle-->
+          <execution>
+            <id>cleanup-specific-XmlRootElement-from-generated-OrderEvent-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <includes>
+                <include>**/*.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>@jakarta\.xml\.bind\.annotation\.XmlRootElement\(name = "OrderEvent"\)[ \t]*</token>
+                  <value></value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          <execution>
+            <id>add-XmlRootElement-to-generated-OrderEvent-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <!--
+              XmlRootElement has to be added to the parent objectfor application/xml
+              Note: adding XmlRootElement annotation is also possible with the  cxf-xjc-plugin but this is
+              a cleaner approach.
+              -->
+              <includes>
+                <include>**/OrderEvent.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>public class</token>
+                  <value>@jakarta.xml.bind.annotation.XmlRootElement(name = "OrderEvent") public class</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+
+          <!-- TODO burada websocket, netty var mi ve xml kullaniyorlar mi diye control ekle-->
+          <execution>
+            <id>cleanup-specific-XmlRootElement-from-generated-OrderEventResponse-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <includes>
+                <include>**/*.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>@jakarta\.xml\.bind\.annotation\.XmlRootElement\(name = "OrderEventResponse"\)[ \t]*</token>
+                  <value></value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          <execution>
+            <id>add-XmlRootElement-to-generated-OrderEventResponse-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <!--
+              XmlRootElement has to be added to the parent objectfor application/xml
+              Note: adding XmlRootElement annotation is also possible with the  cxf-xjc-plugin but this is
+              a cleaner approach.
+              -->
+              <includes>
+                <include>**/OrderEventResponse.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>public class</token>
+                  <value>@jakarta.xml.bind.annotation.XmlRootElement(name = "OrderEventResponse") public class</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          #end
+
+
+          #end
+          #if( $backendsDetails.contains("XML"))
+          <execution>
+            <id>cleanup-specific-XmlRootElement-from-generated-Purchase-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <includes>
+                <include>**/*.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>@jakarta\.xml\.bind\.annotation\.XmlRootElement\(name = "Purchase"\)[ \t]*</token>
+                  <value></value>
+                </replacement>
+                <replacement>
+                  <token>@jakarta\.xml\.bind\.annotation\.XmlRootElement\(name = "Purchases"\)[ \t]*</token>
+                  <value></value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          <execution>
+            <id>add-XmlRootElement-to-generated-Purchase-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <!--
+              XmlRootElement has to be added to the parent objectfor application/xml
+              Note: adding XmlRootElement annotation is also possible with the  cxf-xjc-plugin but this is
+              a cleaner approach.
+              -->
+              <includes>
+                <include>**/Purchase.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>public class</token>
+                  <value>@jakarta.xml.bind.annotation.XmlRootElement(name = "Purchase") public class</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          <execution>
+            <id>add-XmlRootElement-to-generated-Purchases-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <!--
+              XmlRootElement has to be added to the parent objectfor application/xml
+              Note: adding XmlRootElement annotation is also possible with the  cxf-xjc-plugin but this is
+              a cleaner approach.
+              -->
+              <includes>
+                <include>**/Purchases.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>public class</token>
+                  <value>@jakarta.xml.bind.annotation.XmlRootElement(name = "Purchases") public class</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          #end
+
+          #if( $interfacesDetails.contains("XML") || $interfacesDetails.contains("CSVX") || $backendsDetails.contains("XML"))
+          <execution>
+            <id>cleanup-specific-XmlRootElement-from-generated-Error-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <includes>
+                <include>**/*.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>@jakarta\.xml\.bind\.annotation\.XmlRootElement\(name = "Error"\)[ \t]*</token>
+                  <value></value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          <execution>
+            <id>add-XmlRootElement-to-generated-Error-class</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>replace</goal>
+            </goals>
+            <configuration>
+              <basedir>${project.build.directory}/generated-sources/xml</basedir>
+              <!--
+              XmlRootElement has to be added to the parent objectfor application/xml
+              Note: adding XmlRootElement annotation is also possible with the  cxf-xjc-plugin but this is
+              a cleaner approach.
+              -->
+              <includes>
+                <include>**/Error.java</include>
+              </includes>
+              <regex>true</regex>
+              <replacements>
+                <replacement>
+                  <token>public class</token>
+                  <value>@jakarta.xml.bind.annotation.XmlRootElement(name = "Error") public class</value>
+                </replacement>
+              </replacements>
+            </configuration>
+          </execution>
+          #end
+        </executions>
+      </plugin>
+#end ## XML if
+
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <layers>
+            <enabled>true</enabled>
+          </layers>
+        </configuration>
+      </plugin>
+
+    </plugins>
+  </build>
+
+  <!-- PROFILES: Define specific profiles here -->
+  <profiles>
+    <!-- ... -->
+  </profiles>
+
+  <!-- REPORTING: Define specific reporting plugins here -->
+  <reporting>
+    <!-- ... -->
+  </reporting>
+
+</project>

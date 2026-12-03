@@ -1,0 +1,225 @@
+{
+  "realm": "camelbee",
+  "enabled": true,
+  "sslRequired": "none",
+  "clients": [
+    {
+      "clientId": "camelbee-app",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "camelbee-secret",
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "redirectUris": [],
+      "webOrigins": ["+"],
+      "defaultClientScopes": [
+        "web-origins",
+        "roles",
+        "camelbee-audience",
+        "camelbee-scope"
+      ],
+      "optionalClientScopes": [
+        "microprofile-jwt"
+      ]
+    }
+  ],
+  "roles": {
+    "client": {
+      "camelbee-app": [
+        {
+          "name": "app-service",
+          "description": "Service account role"
+        },
+        {
+          "name": "createOrder",
+          "description": "Permission to create orders"
+        },
+        {
+          "name": "createOrderBatch",
+          "description": "Permission to create multiple orders in a batch"
+        },
+        {
+          "name": "getOrder",
+          "description": "Permission to retrieve order details"
+        },
+        {
+          "name": "listOrders",
+          "description": "Permission to list all orders"
+        },
+        {
+          "name": "updateOrder",
+          "description": "Permission to update existing orders"
+        },
+        {
+          "name": "replaceOrder",
+          "description": "Permission to replace an existing order"
+        },
+        {
+          "name": "deleteOrder",
+          "description": "Permission to delete orders"
+        }
+      ]
+    }
+  },
+  "users": [
+    {
+      "username": "service-account-camelbee-app",
+      "enabled": true,
+      "serviceAccountClientId": "camelbee-app",
+      "clientRoles": {
+        "camelbee-app": [
+          "app-service",
+          "createOrder",
+          "createOrderBatch",
+          "getOrder",
+          "listOrders",
+          "updateOrder",
+          "replaceOrder",
+          "deleteOrder"
+        ]
+      }
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "camelbee-audience",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "camelbee-app",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "roles",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "client roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "audience resolve",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-resolve-mapper",
+          "consentRequired": false,
+          "config": {}
+        }
+      ]
+    },
+    {
+      "name": "camelbee-scope",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "camelbee-scope-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.value": "camelbee",
+            "claim.name": "scope",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "name": "web-origins",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "allowed web origins",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-allowed-origins-mapper",
+          "consentRequired": false,
+          "config": {}
+        }
+      ]
+    },
+    {
+      "name": "microprofile-jwt",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "upn",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "username",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "upn",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "groups",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": [
+    "roles",
+    "web-origins",
+    "camelbee-audience",
+    "camelbee-scope"
+  ]
+}

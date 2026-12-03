@@ -1,0 +1,381 @@
+#parse("/__backend_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($backend = "SOAP")
+#set($backendDetails = "#getBackendDetails($backend)")
+#set($backendOperations = "#getBackendOperations($backend)")
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="PurchaseService" targetNamespace="http://www.camelbee.io/purchases/"
+  xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:tns="http://www.camelbee.io/purchases/"
+  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/">
+  <wsdl:types>
+    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://www.camelbee.io/purchases/"
+      attributeFormDefault="unqualified" elementFormDefault="unqualified"
+      targetNamespace="http://www.camelbee.io/purchases/">
+
+      #if($backendOperations.contains("LSO"))
+      <xs:element name="ListPurchases" type="tns:ListPurchases"/>
+      #end
+      #if($backendOperations.contains("GEO"))
+      <xs:element name="GetPurchase" type="tns:GetPurchase"/>
+      #end
+      #if($backendOperations.contains("CRO"))
+      <xs:element name="CreatePurchase" type="tns:CreatePurchase"/>
+      #end
+      #if($backendOperations.contains("UPO"))
+      <xs:element name="UpdatePurchase" type="tns:UpdatePurchase"/>
+      #end
+      #if($backendOperations.contains("REO"))
+      <xs:element name="ReplacePurchase" type="tns:ReplacePurchase"/>
+      #end
+      #if($backendOperations.contains("DEO"))
+      <xs:element name="DeletePurchase" type="tns:DeletePurchase"/>
+      #end
+      #if($backendOperations.contains("LSO"))
+      <xs:element name="ListPurchasesResponse" type="tns:ListPurchasesResponse"/>
+      #end
+      #if($backendOperations.contains("GEO"))
+      <xs:element name="GetPurchaseResponse" type="tns:GetPurchaseResponse"/>
+      #end
+      #if($backendOperations.contains("CRO"))
+      <xs:element name="CreatePurchaseResponse" type="tns:CreatePurchaseResponse"/>
+      #end
+      #if($backendOperations.contains("UPO"))
+      <xs:element name="UpdatePurchaseResponse" type="tns:UpdatePurchaseResponse"/>
+      #end
+      #if($backendOperations.contains("REO"))
+      <xs:element name="ReplacePurchaseResponse" type="tns:ReplacePurchaseResponse"/>
+      #end
+      #if($backendOperations.contains("DEO"))
+      <xs:element name="DeletePurchaseResponse" type="tns:DeletePurchaseResponse"/>
+      #end
+      <xs:element name="Error" type="tns:Error"/>
+
+      <xs:complexType name="purchase">
+        <xs:sequence>
+          <xs:element name="id" type="xs:string"/>
+          <xs:element name="salesChannel" type="xs:string"/>
+          <xs:element name="status" type="xs:string"/>
+          <xs:element name="purchaseDate" type="xs:date"/>
+          <xs:element name="lastUpdateTimestamp" type="xs:dateTime"/>
+          <xs:element name="items" type="tns:purchaseItemList"/>
+        </xs:sequence>
+      </xs:complexType>
+
+      <xs:complexType name="purchaseItem">
+        <xs:sequence>
+          <xs:element name="id" type="xs:string"/>
+          <xs:element name="productId" type="xs:string"/>
+          <xs:element name="productName" type="xs:string"/>
+          <xs:element name="quantity" type="xs:int"/>
+          <xs:element name="price" type="xs:decimal"/>
+        </xs:sequence>
+      </xs:complexType>
+
+      <xs:complexType name="purchaseItemList">
+        <xs:sequence>
+          <xs:element name="item" type="tns:purchaseItem" maxOccurs="unbounded" minOccurs="0"/>
+        </xs:sequence>
+      </xs:complexType>
+
+      #if($backendOperations.contains("LSO"))
+      <xs:complexType name="ListPurchases">
+        <xs:sequence>
+          <xs:element name="salesChannel" type="xs:string"/>
+          <xs:element name="page" type="xs:int"/>
+          <xs:element name="pageSize" type="xs:int"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ListPurchasesResponse">
+        <xs:sequence>
+          <xs:element maxOccurs="unbounded" minOccurs="0" name="return" type="tns:purchase"/>
+          <xs:element name="totalPages" type="xs:int"/>
+          <xs:element name="totalPurchases" type="xs:int"/>
+        </xs:sequence>
+      </xs:complexType>
+      #end
+
+      #if($backendOperations.contains("GEO"))
+      <xs:complexType name="GetPurchase">
+        <xs:sequence>
+          <xs:element name="id" type="xs:string"/>
+          <xs:element name="salesChannel" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="GetPurchaseResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:purchase"/>
+        </xs:sequence>
+      </xs:complexType>
+      #end
+
+      #if($backendOperations.contains("CRO"))
+      <xs:complexType name="CreatePurchase">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="Purchase" type="tns:purchase"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="CreatePurchaseResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:purchase"/>
+        </xs:sequence>
+      </xs:complexType>
+      #end
+
+      #if($backendOperations.contains("UPO"))
+      <xs:complexType name="UpdatePurchase">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="Purchase" type="tns:purchase"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="UpdatePurchaseResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:purchase"/>
+        </xs:sequence>
+      </xs:complexType>
+      #end
+
+      #if($backendOperations.contains("REO"))
+      <xs:complexType name="ReplacePurchase">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="Purchase" type="tns:purchase"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ReplacePurchaseResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:purchase"/>
+        </xs:sequence>
+      </xs:complexType>
+      #end
+
+      #if($backendOperations.contains("DEO"))
+      <xs:complexType name="DeletePurchase">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="id" type="xs:string"/>
+          <xs:element name="salesChannel" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="DeletePurchaseResponse">
+        <xs:sequence/>
+      </xs:complexType>
+      #end
+
+      <xs:complexType name="Error">
+        <xs:sequence>
+          <xs:element name="code" type="xs:string"/>
+          <xs:element name="message" type="xs:string"/>
+        </xs:sequence>
+      </xs:complexType>
+
+    </xs:schema>
+  </wsdl:types>
+
+  #if($backendOperations.contains("GEO"))
+  <wsdl:message name="GetPurchase">
+    <wsdl:part name="parameters" element="tns:GetPurchase"/>
+  </wsdl:message>
+  <wsdl:message name="GetPurchaseResponse">
+    <wsdl:part name="parameters" element="tns:GetPurchaseResponse"/>
+  </wsdl:message>
+  #end
+
+  #if($backendOperations.contains("CRO"))
+  <wsdl:message name="CreatePurchase">
+    <wsdl:part name="parameters" element="tns:CreatePurchase"/>
+  </wsdl:message>
+  <wsdl:message name="CreatePurchaseResponse">
+    <wsdl:part name="parameters" element="tns:CreatePurchaseResponse"/>
+  </wsdl:message>
+  #end
+
+  #if($backendOperations.contains("DEO"))
+  <wsdl:message name="DeletePurchase">
+    <wsdl:part name="parameters" element="tns:DeletePurchase"/>
+  </wsdl:message>
+  <wsdl:message name="DeletePurchaseResponse">
+    <wsdl:part name="parameters" element="tns:DeletePurchaseResponse"/>
+  </wsdl:message>
+  #end
+
+  #if($backendOperations.contains("UPO"))
+  <wsdl:message name="UpdatePurchase">
+    <wsdl:part name="parameters" element="tns:UpdatePurchase"/>
+  </wsdl:message>
+  <wsdl:message name="UpdatePurchaseResponse">
+    <wsdl:part name="parameters" element="tns:UpdatePurchaseResponse"/>
+  </wsdl:message>
+  #end
+
+  #if($backendOperations.contains("REO"))
+  <wsdl:message name="ReplacePurchase">
+    <wsdl:part name="parameters" element="tns:ReplacePurchase"/>
+  </wsdl:message>
+  <wsdl:message name="ReplacePurchaseResponse">
+    <wsdl:part name="parameters" element="tns:ReplacePurchaseResponse"/>
+  </wsdl:message>
+  #end
+
+  #if($backendOperations.contains("LSO"))
+  <wsdl:message name="ListPurchases">
+    <wsdl:part name="parameters" element="tns:ListPurchases"/>
+  </wsdl:message>
+  <wsdl:message name="ListPurchasesResponse">
+    <wsdl:part name="parameters" element="tns:ListPurchasesResponse"/>
+  </wsdl:message>
+  #end
+
+  <wsdl:message name="Error">
+    <wsdl:part name="fault" element="tns:Error"/>
+  </wsdl:message>
+
+  <wsdl:portType name="PurchaseService">
+    #if($backendOperations.contains("LSO"))
+    <wsdl:operation name="ListPurchases">
+      <wsdl:input name="ListPurchases" message="tns:ListPurchases"/>
+      <wsdl:output name="ListPurchasesResponse" message="tns:ListPurchasesResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("GEO"))
+    <wsdl:operation name="GetPurchase">
+      <wsdl:input name="GetPurchase" message="tns:GetPurchase"/>
+      <wsdl:output name="GetPurchaseResponse" message="tns:GetPurchaseResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("CRO"))
+    <wsdl:operation name="CreatePurchase">
+      <wsdl:input name="CreatePurchase" message="tns:CreatePurchase"/>
+      <wsdl:output name="CreatePurchaseResponse" message="tns:CreatePurchaseResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("UPO"))
+    <wsdl:operation name="UpdatePurchase">
+      <wsdl:input name="UpdatePurchase" message="tns:UpdatePurchase"/>
+      <wsdl:output name="UpdatePurchaseResponse" message="tns:UpdatePurchaseResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("REO"))
+    <wsdl:operation name="ReplacePurchase">
+      <wsdl:input name="ReplacePurchase" message="tns:ReplacePurchase"/>
+      <wsdl:output name="ReplacePurchaseResponse" message="tns:ReplacePurchaseResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("DEO"))
+    <wsdl:operation name="DeletePurchase">
+      <wsdl:input name="DeletePurchase" message="tns:DeletePurchase"/>
+      <wsdl:output name="DeletePurchaseResponse" message="tns:DeletePurchaseResponse"/>
+      <wsdl:fault name="Error" message="tns:Error"/>
+    </wsdl:operation>
+    #end
+  </wsdl:portType>
+
+  <wsdl:binding name="PurchaseServiceSoapBinding" type="tns:PurchaseService">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+
+    #if($backendOperations.contains("LSO"))
+    <wsdl:operation name="ListPurchases">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="ListPurchases">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ListPurchasesResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("GEO"))
+    <wsdl:operation name="GetPurchase">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="GetPurchase">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="GetPurchaseResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("CRO"))
+    <wsdl:operation name="CreatePurchase">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="CreatePurchase">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="CreatePurchaseResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("UPO"))
+    <wsdl:operation name="UpdatePurchase">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="UpdatePurchase">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="UpdatePurchaseResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("REO"))
+    <wsdl:operation name="ReplacePurchase">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="ReplacePurchase">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ReplacePurchaseResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    #end
+
+    #if($backendOperations.contains("DEO"))
+    <wsdl:operation name="DeletePurchase">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="DeletePurchase">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="DeletePurchaseResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="Error">
+        <soap:fault name="Error" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    #end
+  </wsdl:binding>
+
+  <wsdl:service name="PurchaseService">
+    <wsdl:port name="PurchaseServicePort" binding="tns:PurchaseServiceSoapBinding">
+      <soap:address location="http://www.camelbee.io/purchases"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

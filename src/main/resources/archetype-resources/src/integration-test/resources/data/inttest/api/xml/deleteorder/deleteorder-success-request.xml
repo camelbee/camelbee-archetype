@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Order>
+    <id>1</id>
+    <salesChannel>ONLINE</salesChannel>
+    <status>Pending</status>
+    <orderDate>2025-01-02</orderDate>
+    <lastUpdateTimestamp>2025-01-02T14:07:59.007383</lastUpdateTimestamp>
+    <items/>
+</Order>

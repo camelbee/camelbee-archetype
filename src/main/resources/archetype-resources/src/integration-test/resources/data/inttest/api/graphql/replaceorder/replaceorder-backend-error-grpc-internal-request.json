@@ -1,0 +1,72 @@
+{
+  "variables" : {
+    "id" : "7",
+    "order" : {
+      "id" : "7",
+      "salesChannel" : "ONLINE",
+      "items" : [ {
+        "quantity" : 1,
+        "productId" : "6031",
+        "price" : 10.2,
+        "id" : "31",
+        "productName" : "Product6031"
+      }, {
+        "quantity" : 2,
+        "productId" : "6032",
+        "price" : 15.3,
+        "id" : "32",
+        "productName" : "Product6032"
+      }, {
+        "quantity" : 3,
+        "productId" : "6033",
+        "price" : 20.4,
+        "id" : "33",
+        "productName" : "Product6033"
+      }, {
+        "quantity" : 4,
+        "productId" : "6034",
+        "price" : 25.5,
+        "id" : "34",
+        "productName" : "Product6034"
+      }, {
+        "quantity" : 5,
+        "productId" : "6035",
+        "price" : 30.6,
+        "id" : "35",
+        "productName" : "Product6035"
+      }, {
+        "quantity" : 6,
+        "productId" : "6036",
+        "price" : 35.7,
+        "id" : "36",
+        "productName" : "Product6036"
+      }, {
+        "quantity" : 7,
+        "productId" : "6037",
+        "price" : 40.8,
+        "id" : "37",
+        "productName" : "Product6037"
+      }, {
+        "quantity" : 8,
+        "productId" : "6038",
+        "price" : 45.9,
+        "id" : "38",
+        "productName" : "Product6038"
+      }, {
+        "quantity" : 9,
+        "productId" : "6039",
+        "price" : 51.0,
+        "id" : "39",
+        "productName" : "Product6039"
+      }, {
+        "quantity" : 10,
+        "productId" : "6040",
+        "price" : 56.1,
+        "id" : "40",
+        "productName" : "Product6040"
+      } ],
+      "status" : "PENDING"
+    }
+  },
+  "query" : "mutation ReplaceOrder($id: String!, $order: OrderInput!) {\n  replaceOrder(id: $id, order: $order) {\n    id\n    salesChannel\n    status\n    orderDate\n    lastUpdateTimestamp\n    items {\n      id\n      productId\n      productName\n      quantity\n      price\n    }\n  }\n}"
+}

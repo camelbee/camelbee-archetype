@@ -1,0 +1,4 @@
+FROM ibmcom/db2:11.5.8.0
+
+# Add OS-level user
+RUN useradd -m camelbee_user && echo "camelbee_user:secret" | chpasswd

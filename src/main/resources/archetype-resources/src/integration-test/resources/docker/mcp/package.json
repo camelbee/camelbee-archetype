@@ -1,0 +1,9 @@
+{
+  "name": "camelbee-mcp-mock",
+  "version": "1.0.0",
+  "description": "Deterministic MCP server test double for the LANGCHAIN4JAGENT backend's MCP tool-calling flag",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

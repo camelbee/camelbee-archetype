@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-grpc-invalidargument-request.avro","avro","0491b5b2-fe13-456d-9b24-c3f64559910a","AgI1AgxPTkxJTkUAAAAA"

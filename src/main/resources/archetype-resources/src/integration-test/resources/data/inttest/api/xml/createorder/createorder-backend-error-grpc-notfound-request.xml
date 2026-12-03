@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Order>
+    <id></id>
+    <salesChannel>ONLINE</salesChannel>
+    <status>Pending</status>
+    <items>
+        <item>
+            <id></id>
+            <productId>50-4</productId>
+            <productName>Product50-4</productName>
+            <quantity>1</quantity>
+            <price>10.2</price>
+        </item>
+        <item>
+            <id></id>
+            <productId>50-3</productId>
+            <productName>Product50-3</productName>
+            <quantity>2</quantity>
+            <price>15.3</price>
+        </item>
+    </items>
+</Order>

@@ -1,0 +1,15 @@
+## Computes boolean flags from the $deployment archetype property so templates can
+## conditionally render deployment-manifest content. Parsed once at the top of any
+## template that needs these flags. Keep this file tiny — it should never grow beyond
+## per-target boolean derivation.
+##
+## $deployment is a lowercased comma-separated list — one of:
+##   none | all | kubernetes
+##
+## After parsing this helper, templates can use:
+##   $showAnyDeployment  — any deployment manifest at all (false when deployment=none)
+##   $showKubernetes     — k8s/ manifests (Deployment, Service, ConfigMap, Secret)
+#set($__deployment = $deployment.toLowerCase())
+#set($__allDeploy = $__deployment.contains("all"))
+#set($showAnyDeployment = !$__deployment.equals("none"))
+#set($showKubernetes    = ($showAnyDeployment && ($__allDeploy || $__deployment.contains("kubernetes"))))

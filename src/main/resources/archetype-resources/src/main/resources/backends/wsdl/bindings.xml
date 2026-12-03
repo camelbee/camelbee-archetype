@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jaxb:bindings xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb"
+xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+jaxb:version="3.0">
+<jaxb:globalBindings>
+	<!-- Bind xs:dateTime to java.time.LocalDateTime -->
+	<jaxb:javaType name="java.time.LocalDateTime" xmlType="xsd:dateTime"
+		parseMethod="java.time.LocalDateTime.parse"
+		printMethod="java.time.format.DateTimeFormatter.ISO_DATE_TIME.format" />
+
+	<!-- Bind xs:date to java.time.LocalDate -->
+	<jaxb:javaType name="java.time.LocalDate" xmlType="xsd:date"
+		parseMethod="java.time.LocalDate.parse"
+		printMethod="java.time.format.DateTimeFormatter.ISO_DATE.format" />
+</jaxb:globalBindings>
+</jaxb:bindings>

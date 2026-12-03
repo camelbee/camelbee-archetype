@@ -1,0 +1,177 @@
+#parse("/__interface_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($interface = "GRAPHQL")
+#set($interfaceDetails = "#getInterfaceDetails($interface)")
+#set($interfaceOperations = "#getInterfaceOperations($interface)")
+# Order Service GraphQL Schema
+
+#if($interfaceOperations.contains("LSO") || $interfaceOperations.contains("GEO"))
+type Query {
+#if($interfaceOperations.contains("GEO"))
+    """Get a single order by ID and sales channel"""
+    order(id: String!, salesChannel: String!): Order
+#end
+
+#if($interfaceOperations.contains("LSO"))
+    """List orders with pagination"""
+    orders(salesChannel: String!, pagination: PaginationInput): OrderConnection
+#end
+}
+#else
+type Query {
+  _ping: String
+}
+#end
+
+#if($interfaceOperations.contains("CRO") || $interfaceOperations.contains("CRB") || $interfaceOperations.contains("UPO") || $interfaceOperations.contains("REO") || $interfaceOperations.contains("DEO"))
+type Mutation {
+#if($interfaceOperations.contains("CRO"))
+    """Create a new order"""
+    createOrder(order: OrderInput!): Order
+#end
+
+#if($interfaceOperations.contains("CRB"))
+    """Create multiple orders in batch"""
+    createOrdersBatch(orders: [OrderInput!]!): [Order]
+#end
+
+#if($interfaceOperations.contains("UPO"))
+    """Update an existing order (partial update)"""
+    updateOrder(id: String!, order: OrderInput!): Order
+#end
+
+#if($interfaceOperations.contains("REO"))
+    """Replace an existing order (complete replacement)"""
+    replaceOrder(id: String!, order: OrderInput!): Order
+#end
+
+#if($interfaceOperations.contains("DEO"))
+    """Delete an order"""
+    deleteOrder(id: String!, salesChannel: String!): Boolean
+#end
+}
+#end
+
+"""An order entity representing a customer order"""
+type Order {
+    """Unique order identifier"""
+    id: String
+
+    """Sales channel where order was placed"""
+    salesChannel: String!
+
+    """Current status of the order"""
+    status: OrderStatus
+
+    """Date when order was placed (ISO-8601 format)"""
+    orderDate: String
+
+    """Last update timestamp (ISO-8601 format)"""
+    lastUpdateTimestamp: String
+
+    """List of items in the order"""
+    items: [OrderItem!]
+}
+
+"""Individual item within an order"""
+type OrderItem {
+    """Unique item identifier"""
+    id: String
+
+    """Product identifier"""
+    productId: String
+
+    """Name of the product"""
+    productName: String!
+
+    """Quantity ordered"""
+    quantity: Int
+
+    """Price per unit"""
+    price: Float
+}
+
+"""Input type for creating or updating orders"""
+input OrderInput {
+    """Optional order identifier (useful for updates or upserts)"""
+    id: String
+
+    """Sales channel for the order"""
+    salesChannel: String!
+
+    """Initial status of the order"""
+    status: OrderStatus
+
+    """Date of the order"""
+    orderDate: String
+
+    """Items to include in the order"""
+    items: [OrderItemInput!]
+}
+
+"""Input type for order items"""
+input OrderItemInput {
+    """Optional item identifier (useful for updates or identifying existing items)"""
+    id: String
+
+    """Product identifier"""
+    productId: String
+
+    """Name of the product"""
+    productName: String!
+
+    """Quantity to order"""
+    quantity: Int
+
+    """Price per unit"""
+    price: Float
+}
+
+"""Input type for pagination parameters"""
+input PaginationInput {
+    """Page number to retrieve"""
+    page: Int = 1
+
+    """Number of items per page"""
+    pageSize: Int = 20
+
+    """Cursor token for cursor-based pagination"""
+    cursor: String
+}
+
+"""Paginated list of orders with metadata"""
+type OrderConnection {
+    """Array of orders for the current page"""
+    orders: [Order]
+
+    """Current page number"""
+    currentPage: Int
+
+    """Total number of pages"""
+    totalPages: Int
+
+    """Total number of orders across all pages"""
+    totalOrders: Int
+
+    """Number of orders per page"""
+    pageSize: Int
+
+    """Cursor token for fetching the next page"""
+    nextCursor: String
+}
+
+"""Possible order statuses"""
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  CANCELED
+  RETURNED
+  FAILED
+  ON_HOLD
+}

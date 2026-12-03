@@ -1,0 +1,18 @@
+<OrderEvent
+    <eventType>REPLACEORDER</eventType>
+    <transactionId>f15e24d1-75e9-4f15-ab03-94331fce9837</transactionId>
+    <order>
+        <id>5</id>
+        <salesChannel>ONLINE</salesChannel>
+        <status>Pending</status>
+        <items>
+            <item>
+                <id></id>
+                <productId>1001</productId>
+                <productName>Product1001</productName>
+                <quantity>1</quantity>
+                <price>20.0</price>
+            </item>
+        </items>
+    </order>
+</OrderEvent>

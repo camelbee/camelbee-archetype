@@ -1,0 +1,14 @@
+{
+  "priority": 7,
+  "request" : {
+    "urlPath" : "/${package}.purchase.grpc.PurchaseService/ListPurchases",
+    "method" : "POST"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "grpc/listpurchases/listpurchases-success-page-4-response.pb.json",
+    "headers": {
+      "grpc-status-name": "OK"
+    }
+  }
+}

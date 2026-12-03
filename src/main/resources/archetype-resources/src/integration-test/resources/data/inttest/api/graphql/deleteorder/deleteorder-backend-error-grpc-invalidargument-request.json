@@ -1,0 +1,7 @@
+{
+  "variables" : {
+    "id" : "5",
+    "salesChannel" : "ONLINE"
+  },
+  "query" : "mutation DeleteOrder($id: String!, $salesChannel: String!) {\n  deleteOrder(id: $id, salesChannel: $salesChannel)\n}"
+}

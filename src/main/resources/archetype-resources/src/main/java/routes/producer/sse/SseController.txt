@@ -1,0 +1,101 @@
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+package ${package}.routes;
+
+#if( $framework.equals("SPRINGBOOT"))
+import java.util.concurrent.Flow;
+import java.util.concurrent.SubmissionPublisher;
+import org.apache.camel.component.reactive.streams.api.CamelReactiveStreamsService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
+
+/**
+ * SseController.
+ */
+@RestController
+public class SseController {
+
+  @Autowired
+  private CamelReactiveStreamsService camelReactiveStreamsService;
+
+  @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  public Flux<String> streamSse() {
+    // Use Camel's Reactive Streams Service to get the stream of events
+    return Flux.from(camelReactiveStreamsService.fromStream("sseEvents", String.class));
+  }
+}
+
+#elseif( $framework.equals("QUARKUS"))
+
+import jakarta.inject.Inject;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import java.util.concurrent.Flow;
+import java.util.concurrent.SubmissionPublisher;
+import org.apache.camel.component.reactive.streams.api.CamelReactiveStreamsService;
+
+/**
+ * SseController.
+ */
+@Path("/events")
+public class SseController {
+
+  @Inject
+  CamelReactiveStreamsService camelReactiveStreamsService;
+
+  /**
+   * streamSse.
+   *
+   * @return Flow.Publisher.
+   */
+  @GET
+  @Produces(MediaType.SERVER_SENT_EVENTS)
+  public Flow.Publisher<String> streamSse() {
+
+    org.reactivestreams.Publisher<String> camelPublisher = camelReactiveStreamsService.fromStream("sseEvents", String.class);
+
+    return reactiveToFlowPublisher(camelPublisher);
+  }
+
+  /**
+   * Utility method to convert org.reactivestreams.Publisher to java.util.concurrent.Flow.Publisher.
+   *
+   */
+  private <T> Flow.Publisher<T> reactiveToFlowPublisher(org.reactivestreams.Publisher<T> reactivePublisher) {
+    // Create a Flow-based SubmissionPublisher
+    SubmissionPublisher<T> submissionPublisher = new SubmissionPublisher<>();
+
+    // Subscribe to the Reactive Streams Publisher and forward events to the Flow-based SubmissionPublisher
+    reactivePublisher.subscribe(new org.reactivestreams.Subscriber<T>() {
+
+      @Override
+      public void onSubscribe(org.reactivestreams.Subscription subscription) {
+        subscription.request(Long.MAX_VALUE);
+      }
+
+      @Override
+      public void onNext(T item) {
+        submissionPublisher.submit(item);
+      }
+
+      @Override
+      public void onError(Throwable throwable) {
+        submissionPublisher.closeExceptionally(throwable);
+      }
+
+      @Override
+      public void onComplete() {
+        submissionPublisher.close();
+      }
+    });
+
+    return submissionPublisher;
+  }
+}
+#end

@@ -1,0 +1,71 @@
+{
+  "variables" : {
+    "order" : {
+      "id" : "",
+      "salesChannel" : "ONLINE",
+      "items" : [ {
+        "quantity" : 1,
+        "productId" : "10-4",
+        "price" : 10.2,
+        "id" : "",
+        "productName" : "Product10-4"
+      }, {
+        "quantity" : 2,
+        "productId" : "10-3",
+        "price" : 15.3,
+        "id" : "",
+        "productName" : "Product10-3"
+      }, {
+        "quantity" : 3,
+        "productId" : "10-2",
+        "price" : 20.4,
+        "id" : "",
+        "productName" : "Product10-2"
+      }, {
+        "quantity" : 4,
+        "productId" : "10-1",
+        "price" : 25.5,
+        "id" : "",
+        "productName" : "Product10-1"
+      }, {
+        "quantity" : 5,
+        "productId" : "1000",
+        "price" : 30.6,
+        "id" : "",
+        "productName" : "Product1000"
+      }, {
+        "quantity" : 6,
+        "productId" : "1001",
+        "price" : 35.7,
+        "id" : "",
+        "productName" : "Product1001"
+      }, {
+        "quantity" : 7,
+        "productId" : "1002",
+        "price" : 40.8,
+        "id" : "",
+        "productName" : "Product1002"
+      }, {
+        "quantity" : 8,
+        "productId" : "1003",
+        "price" : 45.9,
+        "id" : "",
+        "productName" : "Product1003"
+      }, {
+        "quantity" : 9,
+        "productId" : "1004",
+        "price" : 51.0,
+        "id" : "",
+        "productName" : "Product1004"
+      }, {
+        "quantity" : 10,
+        "productId" : "1005",
+        "price" : 56.1,
+        "id" : "",
+        "productName" : "Product1005"
+      } ],
+      "status" : "PENDING"
+    }
+  },
+  "query" : "mutation CreateOrder($order: OrderInput!) {\n  createOrder(order: $order) {\n    id\n    salesChannel\n    status\n    orderDate\n    lastUpdateTimestamp\n    items {\n      id\n      productId\n      productName\n      quantity\n      price\n    }\n  }\n}"
+}

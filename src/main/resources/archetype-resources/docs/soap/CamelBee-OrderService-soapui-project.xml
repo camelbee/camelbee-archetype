@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<con:soapui-project id="38495b96-8f99-4162-9024-228fa447c30f" activeEnvironment="Default" name="CamelBee OrderService" resourceRoot="" soapui-version="5.7.1" abortOnError="false" runType="SEQUENTIAL" xmlns:con="http://eviware.com/soapui/config"><con:settings/><con:interface xsi:type="con:WsdlInterface" id="6183d29a-95c2-4f8c-82ff-6f73e66d5906" wsaVersion="NONE" name="OrderServiceSoapBinding" type="wsdl" bindingName="{http://www.camelbee.io/orders/}OrderServiceSoapBinding" soapVersion="1_1" anonymous="optional" definition="http://localhost:8080/soap/order-soap-service/v1?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:settings/><con:definitionCache type="TEXT" rootPart="http://localhost:8080/soap/order-soap-service/v1?wsdl"><con:part><con:url>http://localhost:8080/soap/order-soap-service/v1?wsdl</con:url><con:content><![CDATA[<wsdl:definitions name="OrderService" targetNamespace="http://www.camelbee.io/orders/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:tns="http://www.camelbee.io/orders/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/">
+  <wsdl:types>
+    <xs:schema attributeFormDefault="unqualified" elementFormDefault="unqualified" targetNamespace="http://www.camelbee.io/orders/" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+      <xs:element name="ListOrders" type="tns:ListOrders"/>
+      <xs:element name="CreateOrder" type="tns:CreateOrder"/>
+      <xs:element name="CreateOrdersBatch" type="tns:CreateOrdersBatch"/>
+      <xs:element name="UpdateOrder" type="tns:UpdateOrder"/>
+      <xs:element name="ReplaceOrder" type="tns:ReplaceOrder"/>
+      <xs:element name="DeleteOrder" type="tns:DeleteOrder"/>
+      <xs:element name="ListOrdersResponse" type="tns:ListOrdersResponse"/>
+      <xs:element name="CreateOrderResponse" type="tns:CreateOrderResponse"/>
+      <xs:element name="CreateOrdersBatchResponse" type="tns:CreateOrdersBatchResponse"/>
+      <xs:element name="UpdateOrderResponse" type="tns:UpdateOrderResponse"/>
+      <xs:element name="ReplaceOrderResponse" type="tns:ReplaceOrderResponse"/>
+      <xs:element name="DeleteOrderResponse" type="tns:DeleteOrderResponse"/>
+      <xs:complexType name="order">
+        <xs:sequence>
+          <xs:element name="id" type="xs:string"/>
+          <xs:element name="salesChannel" type="xs:string"/>
+          <xs:element name="status" type="xs:string"/>
+          <xs:element name="orderDate" type="xs:date"/>
+          <xs:element name="lastUpdateTimestamp" type="xs:dateTime"/>
+          <xs:element name="items" type="tns:orderItemList"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="orderItem">
+        <xs:sequence>
+          <xs:element name="id" type="xs:string"/>
+          <xs:element name="name" type="xs:string"/>
+          <xs:element name="quantity" type="xs:int"/>
+          <xs:element name="price" type="xs:decimal"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="orderItemList">
+        <xs:sequence>
+          <xs:element maxOccurs="unbounded" minOccurs="0" name="orderItem" type="tns:orderItem"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ListOrders">
+        <xs:sequence/>
+      </xs:complexType>
+      <xs:complexType name="ListOrdersResponse">
+        <xs:sequence>
+          <xs:element maxOccurs="unbounded" minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="CreateOrder">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="order" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="CreateOrderResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="CreateOrdersBatch">
+        <xs:sequence>
+          <xs:element maxOccurs="unbounded" minOccurs="0" name="orders" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="CreateOrdersBatchResponse">
+        <xs:sequence>
+          <xs:element maxOccurs="unbounded" minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="UpdateOrder">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="order" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="UpdateOrderResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ReplaceOrder">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="order" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ReplaceOrderResponse">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="return" type="tns:order"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="DeleteOrder">
+        <xs:sequence>
+          <xs:element minOccurs="0" name="orderId" type="xs:int"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="DeleteOrderResponse">
+        <xs:sequence/>
+      </xs:complexType>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="ReplaceOrder">
+    <wsdl:part element="tns:ReplaceOrder" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="ListOrders">
+    <wsdl:part element="tns:ListOrders" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="ListOrdersResponse">
+    <wsdl:part element="tns:ListOrdersResponse" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="UpdateOrder">
+    <wsdl:part element="tns:UpdateOrder" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="DeleteOrderResponse">
+    <wsdl:part element="tns:DeleteOrderResponse" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="DeleteOrder">
+    <wsdl:part element="tns:DeleteOrder" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="CreateOrderResponse">
+    <wsdl:part element="tns:CreateOrderResponse" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="ReplaceOrderResponse">
+    <wsdl:part element="tns:ReplaceOrderResponse" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="CreateOrdersBatch">
+    <wsdl:part element="tns:CreateOrdersBatch" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="CreateOrder">
+    <wsdl:part element="tns:CreateOrder" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="CreateOrdersBatchResponse">
+    <wsdl:part element="tns:CreateOrdersBatchResponse" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="UpdateOrderResponse">
+    <wsdl:part element="tns:UpdateOrderResponse" name="parameters"></wsdl:part>
+  </wsdl:message>
+  <wsdl:portType name="OrderService">
+    <wsdl:operation name="ListOrders">
+      <wsdl:input message="tns:ListOrders" name="ListOrders"></wsdl:input>
+      <wsdl:output message="tns:ListOrdersResponse" name="ListOrdersResponse"></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="CreateOrder">
+      <wsdl:input message="tns:CreateOrder" name="CreateOrder"></wsdl:input>
+      <wsdl:output message="tns:CreateOrderResponse" name="CreateOrderResponse"></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="CreateOrdersBatch">
+      <wsdl:input message="tns:CreateOrdersBatch" name="CreateOrdersBatch"></wsdl:input>
+      <wsdl:output message="tns:CreateOrdersBatchResponse" name="CreateOrdersBatchResponse"></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="UpdateOrder">
+      <wsdl:input message="tns:UpdateOrder" name="UpdateOrder"></wsdl:input>
+      <wsdl:output message="tns:UpdateOrderResponse" name="UpdateOrderResponse"></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ReplaceOrder">
+      <wsdl:input message="tns:ReplaceOrder" name="ReplaceOrder"></wsdl:input>
+      <wsdl:output message="tns:ReplaceOrderResponse" name="ReplaceOrderResponse"></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="DeleteOrder">
+      <wsdl:input message="tns:DeleteOrder" name="DeleteOrder"></wsdl:input>
+      <wsdl:output message="tns:DeleteOrderResponse" name="DeleteOrderResponse"></wsdl:output>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="OrderServiceSoapBinding" type="tns:OrderService">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="ListOrders">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="ListOrders">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ListOrdersResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="CreateOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="CreateOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="CreateOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="CreateOrdersBatch">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="CreateOrdersBatch">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="CreateOrdersBatchResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="UpdateOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="UpdateOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="UpdateOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ReplaceOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="ReplaceOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ReplaceOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="DeleteOrder">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="DeleteOrder">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="DeleteOrderResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="OrderService">
+    <wsdl:port binding="tns:OrderServiceSoapBinding" name="OrderServicePort">
+      <soap:address location="http://localhost:8080/soap/order-soap-service/v1"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>]]></con:content><con:type>http://schemas.xmlsoap.org/wsdl/</con:type></con:part></con:definitionCache><con:endpoints><con:endpoint>http://localhost:8080/soap/order-soap-service/v1</con:endpoint></con:endpoints><con:operation id="3f150362-9a1b-4a38-8521-d3a833b4139b" isOneWay="false" action="" name="CreateOrdersBatch" bindingOperationName="CreateOrdersBatch" type="Request-Response" outputName="CreateOrdersBatchResponse" inputName="CreateOrdersBatch" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="901da940-5dd2-4a60-9c28-0de91aafb352" name="Request 1"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/soap/order-soap-service/v1</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:CreateOrdersBatch>
+         <!--Zero or more repetitions:-->
+         <orders>
+            <id>?</id>
+            <salesChannel>?</salesChannel>
+            <status>?</status>
+            <orderDate>?</orderDate>
+            <lastUpdateTimestamp>?</lastUpdateTimestamp>
+            <items>
+               <!--Zero or more repetitions:-->
+               <orderItem>
+                  <id>?</id>
+                  <name>?</name>
+                  <quantity>?</quantity>
+                  <price>?</price>
+               </orderItem>
+            </items>
+         </orders>
+      </ord:CreateOrdersBatch>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://www.camelbee.io/orders/OrderService/CreateOrdersBatch"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="02f72060-3ba8-4dcc-8513-aa76e9020660" isOneWay="false" action="" name="CreateOrder" bindingOperationName="CreateOrder" type="Request-Response" outputName="CreateOrderResponse" inputName="CreateOrder" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="4b0557bd-959b-4ae6-8b78-718afd0bf867" name="Request 1"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/soap/order-soap-service/v1</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:CreateOrder>
+         <!--Optional:-->
+         <Order>
+             <id>1</id>
+            <salesChannel>test</salesChannel>
+            <status>Pending</status>
+            <orderDate>2024-09-21</orderDate>
+            <lastUpdateTimestamp>2024-09-21T12:24:48</lastUpdateTimestamp>
+            <items>
+               <orderItem>
+                  <id>1</id>
+                  <name>tempOrderItem</name>
+                  <quantity>2</quantity>
+                  <price>20.0</price>
+               </orderItem>
+            </items>
+         </Order>
+      </ord:CreateOrder>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://www.camelbee.io/orders/OrderService/CreateOrder"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="9437bd41-7458-434f-aaef-3bc352abb987" isOneWay="false" action="" name="DeleteOrder" bindingOperationName="DeleteOrder" type="Request-Response" outputName="DeleteOrderResponse" inputName="DeleteOrder" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="769baadd-86e8-4e84-a0c7-946a8ccc2892" name="Request 1"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/soap/order-soap-service/v1</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:DeleteOrder>
+         <!--Optional:-->
+         <orderId>?</orderId>
+      </ord:DeleteOrder>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://www.camelbee.io/orders/OrderService/DeleteOrder"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="00751284-3c4d-468b-8ee4-d16c37f024f4" isOneWay="false" action="" name="ListOrders" bindingOperationName="ListOrders" type="Request-Response" outputName="ListOrdersResponse" inputName="ListOrders" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="77c7d0c5-8643-404f-ad0b-d0c101edaed7" name="Request 1"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/soap/order-soap-service/v1</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:ListOrders/>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://www.camelbee.io/orders/OrderService/ListOrders"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="d83d8a70-07e2-44e6-bf75-275c089e4f6b" isOneWay="false" action="" name="ReplaceOrder" bindingOperationName="ReplaceOrder" type="Request-Response" outputName="ReplaceOrderResponse" inputName="ReplaceOrder" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="fcee6771-9064-4074-9398-9159e7c83f8f" name="Request 1"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/soap/order-soap-service/v1</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:ReplaceOrder>
+         <!--Optional:-->
+         <Order>
+            <id>?</id>
+            <salesChannel>?</salesChannel>
+            <status>?</status>
+            <orderDate>?</orderDate>
+            <lastUpdateTimestamp>?</lastUpdateTimestamp>
+            <items>
+               <!--Zero or more repetitions:-->
+               <orderItem>
+                  <id>?</id>
+                  <name>?</name>
+                  <quantity>?</quantity>
+                  <price>?</price>
+               </orderItem>
+            </items>
+         </Order>
+      </ord:ReplaceOrder>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://www.camelbee.io/orders/OrderService/ReplaceOrder"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="3e0b2f3a-ce97-4b07-ae35-02a1947d6ca1" isOneWay="false" action="" name="UpdateOrder" bindingOperationName="UpdateOrder" type="Request-Response" outputName="UpdateOrderResponse" inputName="UpdateOrder" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="be321da0-86e8-4ebb-9eab-49f65638b368" name="Request 1"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8080/soap/order-soap-service/v1</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ord="http://www.camelbee.io/orders/">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ord:UpdateOrder>
+         <!--Optional:-->
+         <Order>
+            <id>?</id>
+            <salesChannel>?</salesChannel>
+            <status>?</status>
+            <orderDate>?</orderDate>
+            <lastUpdateTimestamp>?</lastUpdateTimestamp>
+            <items>
+               <!--Zero or more repetitions:-->
+               <orderItem>
+                  <id>?</id>
+                  <name>?</name>
+                  <quantity>?</quantity>
+                  <price>?</price>
+               </orderItem>
+            </items>
+         </Order>
+      </ord:UpdateOrder>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://www.camelbee.io/orders/OrderService/UpdateOrder"/><con:wsrmConfig version="1.2"/></con:call></con:operation></con:interface><con:properties/><con:wssContainer/><con:oAuth2ProfileContainer/><con:oAuth1ProfileContainer/><con:sensitiveInformation/></con:soapui-project>

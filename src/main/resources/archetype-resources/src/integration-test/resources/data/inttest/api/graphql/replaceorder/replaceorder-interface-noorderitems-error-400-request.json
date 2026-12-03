@@ -1,0 +1,11 @@
+{
+  "variables" : {
+    "id" : "9",
+    "order" : {
+      "id" : "9",
+      "salesChannel" : "ONLINE",
+      "status" : "PENDING"
+    }
+  },
+  "query" : "mutation ReplaceOrder($id: String!, $order: OrderInput!) {\n  replaceOrder(id: $id, order: $order) {\n    id\n    salesChannel\n    status\n    orderDate\n    lastUpdateTimestamp\n    items {\n      id\n      productId\n      productName\n      quantity\n      price\n    }\n  }\n}"
+}

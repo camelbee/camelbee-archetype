@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OrderEvent>
+    <eventType>DELETEORDER</eventType>
+    <transactionId>18c78365-a399-4a86-a2ee-e5eb42d8d6e6</transactionId>
+    <requestId>3ff677b8-9482-40e4-b7dd-85b95c3eb756</requestId>
+    <timestamp>2026-03-16T08:57:42.996241</timestamp>
+    <salesChannel>ONLINE</salesChannel>
+    <id>6</id>
+</OrderEvent>

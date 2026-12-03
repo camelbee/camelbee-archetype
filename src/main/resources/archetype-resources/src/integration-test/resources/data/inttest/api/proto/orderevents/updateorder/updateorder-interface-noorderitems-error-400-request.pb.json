@@ -1,0 +1,17 @@
+{
+  "eventType": "UPDATEORDER",
+  "transactionId": "eea058e1-9a4b-4b4f-bf1b-e38665219f82",
+  "requestId": "6ef4749c-1a66-4647-856b-80f6100c8da0",
+  "timestamp": "2026-05-03T07:04:53.984531Z",
+  "salesChannel": "ONLINE",
+  "page": 0,
+  "pageSize": 0,
+  "id": "9",
+  "order": {
+    "id": "9",
+    "salesChannel": "ONLINE",
+    "status": "PENDING",
+    "items": []
+  },
+  "cursor": ""
+}

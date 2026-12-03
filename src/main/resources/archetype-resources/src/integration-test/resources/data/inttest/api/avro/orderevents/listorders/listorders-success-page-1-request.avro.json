@@ -1,0 +1,1 @@
+{"eventType":"LISTORDERS","transactionId":"27075513-a591-4dd0-91fd-d3995f12e99f","requestId":{"string":"b7d81713-c99b-493e-ab24-b1dca0d69fdc"},"timestamp":{"long":1777791491544},"salesChannel":{"string":"ONLINE"},"page":{"int":1},"pageSize":{"int":5},"id":null,"order":null,"orders":null,"cursor":null}

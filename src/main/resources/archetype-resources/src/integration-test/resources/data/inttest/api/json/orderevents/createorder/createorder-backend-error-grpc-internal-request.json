@@ -1,0 +1,28 @@
+{
+  "eventType" : "CREATEORDER",
+  "transactionId" : "a192d9f8-8b42-4766-9f5d-107bc7c95137",
+  "requestId" : "456687fa-ecd5-48c8-8a71-1550896806b8",
+  "timestamp" : "2026-01-28T20:32:09.626824+01:00",
+  "salesChannel" : "ONLINE",
+  "page" : 1,
+  "pageSize" : 20,
+  "id" : "",
+  "order" : {
+    "id" : "",
+    "salesChannel" : "ONLINE",
+    "status" : "Pending",
+    "items" : [ {
+      "id" : "",
+      "productId" : "60-4",
+      "productName" : "Product60-4",
+      "quantity" : 1,
+      "price" : 10.2
+    }, {
+      "id" : "",
+      "productId" : "60-3",
+      "productName" : "Product60-3",
+      "quantity" : 2,
+      "price" : 15.3
+    } ]
+  }
+}

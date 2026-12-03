@@ -1,0 +1,6 @@
+{
+  "variables" : {
+    "orders" : null
+  },
+  "query" : "mutation CreateOrdersBatch($orders: [OrderInput!]!) {\n  createOrdersBatch(orders: $orders) {\n    id\n    salesChannel\n    status\n    orderDate\n    lastUpdateTimestamp\n    items {\n      id\n      productId\n      productName\n      quantity\n      price\n    }\n  }\n}"
+}

@@ -1,0 +1,82 @@
+#if($backendsDetails.contains("OPENAI") || $backendsDetails.contains("ANTHROPIC") || $backendsDetails.contains("MISTRALAI"))
+{
+  "priority": 2,
+  "metadata": {
+    "comment": "Phase one of the stateless two-phase MCP tool loop: any request that does not yet carry the MCP tool result (those are caught by the priority-1 completion stub) gets a tool call for the MCP mock's getOrderDiscount tool, forcing the agent to execute it against the mcp-server container before asking for the final reply."
+  },
+  "request": {
+    "method": "POST",
+#if($backendsDetails.contains("OPENAI"))
+    "url": "/openai/v1/chat/completions"
+#elseif($backendsDetails.contains("ANTHROPIC"))
+    "url": "/anthropic/v1/messages"
+#elseif($backendsDetails.contains("MISTRALAI"))
+    "url": "/mistralai/v1/chat/completions"
+#end
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+#if($backendsDetails.contains("ANTHROPIC"))
+    "jsonBody": {
+      "id": "msg_camelbee_stub_tool",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_camelbee_1",
+          "name": "getOrderDiscount",
+          "input": {}
+        }
+      ],
+      "model": "claude-haiku-4-5-20251001",
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 5
+      }
+    }
+#else
+    "jsonBody": {
+      "id": "chatcmpl-camelbee-stub-tool",
+      "object": "chat.completion",
+      "created": 1700000000,
+#if($backendsDetails.contains("OPENAI"))
+      "model": "gpt-4o-mini",
+#else
+      "model": "mistral-small-latest",
+#end
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_camelbee_1",
+                "type": "function",
+                "function": {
+                  "name": "getOrderDiscount",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "total_tokens": 15
+      }
+    }
+#end
+  }
+}
+#end

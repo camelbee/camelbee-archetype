@@ -1,0 +1,9 @@
+{
+  "eventType" : "LISTORDERS",
+  "transactionId" : "fb23b24b-e64a-42ec-97f9-dcebd0975b80",
+  "requestId" : "96349702-93dd-49c8-909a-480b329b1de2",
+  "timestamp" : "2026-01-28T20:32:09.732253+01:00",
+  "salesChannel" : "WHOLESALE",
+  "page" : 1,
+  "pageSize" : 5
+}

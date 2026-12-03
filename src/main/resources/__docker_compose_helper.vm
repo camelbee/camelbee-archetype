@@ -1,0 +1,25 @@
+#set($hasAnyTestContainerDockerService = false)
+## Check if any service condition is true
+#if($interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH") ||
+    $backends.contains("REST") || $backends.contains("SOAP") || $backends.contains("GRPC") ||
+    $interfaces.contains("SQL") || $backends.contains("SQL") || $interfaces.contains("JPA") || $backends.contains("JPA") ||
+    $interfaces.contains("MONGODB") || $backends.contains("MONGODB") ||
+    $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA") ||
+    $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB") ||
+    $interfaces.contains("MQTT") || $backends.contains("MQTT") ||
+    $interfaces.contains("JMS") || $backends.contains("JMS") ||
+    $interfaces.contains("AMQP") || $backends.contains("AMQP") ||
+    $interfaces.contains("AWSS3") || $backends.contains("AWSS3") ||
+    $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") ||
+    $interfaces.contains("AWSSNS") || $backends.contains("AWSSNS") ||
+    $interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ") ||
+    $interfaces.contains("EMAIL") || $backends.contains("EMAIL") ||
+    $interfaces.contains("SSE") || $backends.contains("SSE") ||
+    $interfaces.contains("FTP") || $backends.contains("FTP") ||
+    $interfaces.contains("SFTP") || $backends.contains("SFTP") ||
+    $interfaces.contains("KAFKA") || $backends.contains("KAFKA") ||
+    $backends.contains("LANGCHAIN4JAGENT") ||
+    ($backends.contains("LANGCHAIN4JEMBEDDING") && ($backendsDetails.contains("QDRANT") || $backendsDetails.contains("WEAVIATE") || $backendsDetails.contains("PGVECTOR"))) ||
+    ($backends.contains("CACHE") && ($backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY") || $backendsDetails.contains("INFINISPAN"))))
+  #set($hasAnyTestContainerDockerService = true)
+#end

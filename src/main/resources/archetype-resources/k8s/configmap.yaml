@@ -1,0 +1,194 @@
+#parse("/__ftp_flags_helper.vm")
+# Non-secret configuration for ${artifactId}.
+#
+# Every key below is an environment variable this service actually reads (they come from
+# the same set that src/black-box-test/resources/compose-blackbox.yml sets for the
+# dockerized black-box run) — but the VALUES here are placeholders, not the test values.
+# Point each one at the real Service in your cluster before deploying.
+#
+# Credentials do NOT belong here — see secret.yaml.
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ${artifactId}-config
+  labels:
+    app: ${artifactId}
+data:
+#if( $framework.contains("SPRINGBOOT"))
+  SPRING_PROFILES_ACTIVE: "prod"
+#end
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") ||  $interfaces.contains("JPA") || $backends.contains("JPA"))
+
+  # Databases — replace the host with your database Service (or an external endpoint).
+#if($interfacesDetails.contains("MARIADB") || $backendsDetails.contains("MARIADB"))
+  JDBC_MARIADB_URL: "jdbc:mariadb://mariadb:3306/CAMELBEE_DATABASE"
+#end
+#if($interfacesDetails.contains("ORACLE") || $backendsDetails.contains("ORACLE"))
+  JDBC_ORACLE_URL: "jdbc:oracle:thin:@//oracle:1521/FREEPDB1"
+#end
+#if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("POSTGRESQL"))
+  JDBC_POSTGRESQL_URL: "jdbc:postgresql://postgresql:5432/CAMELBEE_DATABASE"
+#end
+#if($interfacesDetails.contains("MYSQL") || $backendsDetails.contains("MYSQL"))
+  JDBC_MYSQL_URL: "jdbc:mysql://mysql:3306/CAMELBEE_DATABASE"
+#end
+#if($interfacesDetails.contains("MSSQL") || $backendsDetails.contains("MSSQL"))
+  JDBC_MSSQL_URL: "jdbc:sqlserver://mssql:1433;databaseName=CAMELBEE_DATABASE;encrypt=false;ansiWarnings=true"
+#end
+#if($interfacesDetails.contains("DB2") || $backendsDetails.contains("DB2"))
+  JDBC_DB2_URL: "jdbc:db2://db2:50000/CAMELDB"
+#end
+#end
+#if( $interfaces.contains("JMS") || $backends.contains("JMS"))
+
+  JMS_URL: "tcp://artemis:61616"
+#end
+#if( $interfaces.contains("AMQP") || $backends.contains("AMQP"))
+
+  AMQP_URL: "amqp://qpid-broker:5672?amqp.saslMechanisms=PLAIN"
+#end
+#if( $interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ"))
+
+  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_PORT: "5672"
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+
+  MQTT_URL: "tcp://mosquitto:1883"
+#end
+#if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
+
+  KAFKA_URL: "kafka:9092"
+#if( $interfacesDetails.contains("SCHEMAREGISTRY") || $backendsDetails.contains("SCHEMAREGISTRY"))
+  KAFKA_SCHEMA_REGISTRY_URL: "http://schema-registry:8080/apis/registry/v2"
+#end
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB") || $interfaces.contains("AWSS3") || $backends.contains("AWSS3") || $backends.contains("AWSSNS"))
+
+  # AWS — against real AWS, set only the region here and supply credentials via the
+  # Secret (or, better, an IRSA / Pod Identity service account and no keys at all).
+  # The *_ENDPOINT_URL keys exist so you can point at LocalStack or a VPC endpoint;
+  # leave them unset for real AWS so the SDK resolves the default endpoint.
+  AWS_REGION: "us-east-1"
+#end
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+
+  # Host only — the credentials half of the URI belongs in the Secret (MONGODB_URI).
+  MONGODB_DATABASE: "camelbee"
+#end
+#if($hasFtpInterface || $hasFtpBackend)
+
+  FTP_HOST: "ftp-server"
+  FTP_PORT: "21"
+  FTP_POLL_PERIOD: "5000"
+#end
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+
+  SFTP_HOST: "sftp-server"
+  SFTP_PORT: "22"
+  SFTP_POLL_PERIOD: "5000"
+#end
+#if( $backends.contains("CACHE"))
+
+#if( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY"))
+  CACHE_REDIS_HOST: "cache"
+  CACHE_REDIS_PORT: "6379"
+#elseif( $backendsDetails.contains("INFINISPAN"))
+  CACHE_INFINISPAN_HOSTS: "cache:11222"
+#end
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT"))
+
+  # LLM provider. The generated default points at the WireMock stub used by tests —
+  # for a real deployment use the provider's public endpoint (or your gateway) here,
+  # and put the API key in the Secret.
+#if( $backendsDetails.contains("OPENAI"))
+  LANGCHAIN4JAGENT_OPENAI_BASE_URL: "https://api.openai.com/v1"
+#elseif( $backendsDetails.contains("ANTHROPIC"))
+  LANGCHAIN4JAGENT_ANTHROPIC_BASE_URL: "https://api.anthropic.com/v1"
+#elseif( $backendsDetails.contains("MISTRALAI"))
+  LANGCHAIN4JAGENT_MISTRALAI_BASE_URL: "https://api.mistral.ai/v1"
+#elseif( $backendsDetails.contains("OLLAMA"))
+  LANGCHAIN4JAGENT_OLLAMA_BASE_URL: "http://ollama:11434"
+#end
+#if( $backendsDetails.contains("MCP"))
+  LANGCHAIN4JAGENT_MCP_URL: "http://mcp-server:3001/mcp"
+#end
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING"))
+
+#if( $backendsDetails.contains("QDRANT"))
+  LANGCHAIN4JEMBEDDING_QDRANT_HOST: "qdrant"
+  LANGCHAIN4JEMBEDDING_QDRANT_PORT: "6334"
+#elseif( $backendsDetails.contains("WEAVIATE"))
+  LANGCHAIN4JEMBEDDING_WEAVIATE_HOST: "weaviate:8080"
+#elseif( $backendsDetails.contains("PGVECTOR"))
+  LANGCHAIN4JEMBEDDING_PGVECTOR_HOST: "pgvector"
+  LANGCHAIN4JEMBEDDING_PGVECTOR_PORT: "5432"
+#end
+#end
+#if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+
+  CASSANDRA_CONTACT_POINTS: "cassandra"
+  CASSANDRA_PORT: "9042"
+  CASSANDRA_KEYSPACE: "camelbee_database"
+  CASSANDRA_LOCAL_DATACENTER: "datacenter1"
+#end
+#if( $backends.contains("REST"))
+
+  # Tests point this at WireMock — set your real downstream service here.
+  BACKEND_REST_URL: "http://backend-rest:8080"
+#end
+#if( $backends.contains("SOAP"))
+
+  BACKEND_SOAP_URL: "http://backend-soap:8080"
+#end
+#if( $interfaces.contains("SOAP"))
+
+  ORDER_SOAP_URL: "/order-soap-service/v1"
+#end
+#if( $backends.contains("GRPC"))
+
+  BACKEND_GRPC_URL: "backend-grpc:8080"
+#end
+#if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
+
+  # The issuer must match the `iss` claim your clients' tokens carry; the JWKS URL is
+  # what this pod fetches keys from, so it may be an in-cluster address.
+  CAMELBEE_SECURITY_JWT_ISSUER: "https://keycloak.example.com/realms/camelbee"
+  CAMELBEE_SECURITY_JWKS_URL: "http://keycloak:8080/realms/camelbee/protocol/openid-connect/certs"
+#end
+
+  # The CamelBee tracer costs memory and a little CPU per exchange — keep it off by
+  # default in a cluster and turn it on deliberately when you need the debugger UI.
+  CAMELBEE_TRACER_ENABLED: "false"
+
+  # The CamelBee UI and its REST API require a login. The username is not a secret and
+  # lives here; the password belongs in the Secret next to this file.
+  #
+  # Leaving CAMELBEE_PASSWORD unset does NOT disable the login — each pod generates its
+  # own password at startup and logs it, so with more than one replica you would be
+  # logged out every time the Service routed you to a different pod. Set it in the
+  # Secret before scaling past one replica.
+  CAMELBEE_AUTH_ENABLED: "true"
+  CAMELBEE_USERNAME: "camelbee"
+  # Idle window in ms. Every request re-issues the token, so an active session never
+  # expires and an abandoned tab does.
+  CAMELBEE_SESSION_TIMEOUT: "120000"
+
+  JAVA_OPTS: >-
+    -XshowSettings:vm
+    -XX:MetaspaceSize=512m
+    -XX:MaxMetaspaceSize=1024m
+    -XX:InitialRAMPercentage=70
+    -XX:MaxRAMPercentage=70
+    -XX:MinRAMPercentage=70
+    -XX:+UseG1GC
+    -XX:MaxGCPauseMillis=200
+    -XX:+UseStringDeduplication
+    -Dcamel.threads.virtual.enabled=true
+#if( $framework.contains("QUARKUS"))
+    -Dquarkus.http.host=0.0.0.0
+    -Djava.util.logging.manager=org.jboss.logmanager.LogManager
+#end

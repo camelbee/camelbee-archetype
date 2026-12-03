@@ -1,0 +1,11 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:pur="http://www.camelbee.io/purchases/">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <pur:ListPurchasesResponse>
+     
+    <totalPages>3</totalPages>
+    <totalPurchases>12</totalPurchases>
+
+    </pur:ListPurchasesResponse>
+  </soapenv:Body>
+</soapenv:Envelope>

@@ -1,0 +1,37 @@
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /workspace/app
+
+ARG JAR_FILE=target/*.jar
+COPY ${JAR_FILE} application.jar
+RUN java -Djarmode=tools -jar application.jar extract --layers --destination extracted
+
+FROM eclipse-temurin:21-jre
+
+EXPOSE 8080
+#if( $interfaces.contains("GRPC"))
+EXPOSE 8199
+#end
+#if( $framework.contains("SPRINGBOOT") && $interfaces.contains("WEBSOCKET"))
+EXPOSE 8299
+#end
+#if( $interfaces.contains("MCP"))
+EXPOSE 8399
+#end
+
+ENV TZ="Europe/Amsterdam" \
+  SPRING_PROFILES_ACTIVE="prod"
+
+USER 1001
+
+WORKDIR /workspace/app
+COPY --from=build /workspace/app/extracted/dependencies/ ./
+COPY --from=build /workspace/app/extracted/spring-boot-loader/ ./
+COPY --from=build /workspace/app/extracted/snapshot-dependencies/ ./
+COPY --from=build /workspace/app/extracted/application/ ./
+
+#
+# Start  the application
+CMD /opt/java/openjdk/bin/java \
+  ${JAVA_OPTS} \
+  ${EXTRA_JAVA_OPTS} \
+  -jar application.jar

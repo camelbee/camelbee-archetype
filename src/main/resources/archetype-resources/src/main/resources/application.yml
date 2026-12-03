@@ -1,0 +1,1105 @@
+#parse("/__ftp_flags_helper.vm")
+#parse("/__dbvendor_variables.vm")
+#parse("/__interface_details_operations.vm")
+#parse("/__backend_details_operations.vm")
+#set( ${symbol_dollar} = '$' )
+
+#
+# CamelBee Specific Configurations
+#
+camelbee:
+  # when enabled registers the CamelBee event notifier to the Camel context — required for tracer and logging to function
+  notifier-enabled: ${symbol_dollar}{CAMELBEE_NOTIFIER_ENABLED:true}
+  # when enabled configures stream caching, MDC logging and CamelBeeUnitOfWork for routes
+  route-configurer-enabled: ${symbol_dollar}{CAMELBEE_ROUTE_CONFIGURER_ENABLED:true}
+  # when enabled it allows the CamelBee UI to fetch the topology of the Camel Context (disable in production)
+  context-enabled: ${symbol_dollar}{CAMELBEE_CONTEXT_ENABLED:true}
+  # when enabled intercepts/traces request and responses of all camel components and caches messages (disable in production)
+  tracer-enabled: ${symbol_dollar}{CAMELBEE_TRACER_ENABLED:true}
+  # maximum time the tracer can remain idle before deactivation tracing of messages.
+  tracer-max-idle-time: ${symbol_dollar}{CAMELBEE_TRACER_MAX_IDLE_TIME:60000}
+  # maximum collected trace messages
+  tracer-max-messages-count: ${symbol_dollar}{CAMELBEE_TRACER_MAX_MESSAGES_COUNT:10000}
+  # when enabled it logs incoming and outgoing messages at external endpoint boundaries (interfaces and backends) with MDC correlation context — internal direct: routes are skipped; disable if you prefer your own logging
+  logging-enabled: ${symbol_dollar}{CAMELBEE_LOGGING_ENABLED:true}
+  # ═══════════════════════════════════════════════════════════════════
+  # CAMELBEE UI / REST API LOGIN
+  # ═══════════════════════════════════════════════════════════════════
+  # The debugger UI at /camelbee/index.html and the REST API under /camelbee
+  # require a login. The API is not read-only — a caller can switch tracing on and
+  # then read message bodies — so it is protected by default.
+  # when disabled the UI and its REST API are reachable by anything that can reach this port
+  auth-enabled: ${symbol_dollar}{CAMELBEE_AUTH_ENABLED:true}
+  # the login name — not a secret
+  username: ${symbol_dollar}{CAMELBEE_USERNAME:camelbee}
+  # THE PASSWORD IS DELIBERATELY NOT SET HERE. There is no default credential: a published
+  # one (camelbee/camelbee in a README) protects nobody while looking as though it does.
+  # With none configured, a password is GENERATED AT EVERY START and written to the log:
+  #
+  #   WARN  CamelBee UI is protected. Generated password for user 'camelbee': f1d4a6a2-…
+  #
+  # So you either read it out of the log each time the service starts (the line is written
+  # during startup, so it is there as soon as the application is up):
+  #   docker compose logs ${artifactId} | grep "Generated password"
+  # or you pin your own — which is what you want for anything shared, and REQUIRED for a
+  # multi-replica deployment, where each replica would otherwise generate a different one:
+  #   export CAMELBEE_PASSWORD=…   (the env var is bound even with the line below commented)
+  # password: ${symbol_dollar}{CAMELBEE_PASSWORD:}
+  # idle window in ms — every request re-issues the token, so an active session never
+  # expires and an abandoned one does
+  session-timeout: ${symbol_dollar}{CAMELBEE_SESSION_TIMEOUT:120000}
+#if( $interfacesDetails.contains("OAUTH"))
+  # ═══════════════════════════════════════════════════════════════════
+  # OAUTH2 / JWT SECURITY CONFIGURATION
+  # ═══════════════════════════════════════════════════════════════════
+  security:
+    enabled: ${symbol_dollar}{CAMELBEE_SECURITY_ENABLED:true}
+    issuer: ${symbol_dollar}{CAMELBEE_SECURITY_JWT_ISSUER:http://localhost:8085/realms/camelbee}
+    audience: ${symbol_dollar}{CAMELBEE_SECURITY_AUDIENCE:camelbee-app}
+    jwks-url: ${symbol_dollar}{CAMELBEE_SECURITY_JWKS_URL:http://localhost:8085/realms/camelbee/protocol/openid-connect/certs}
+    jwks-cache-duration: ${symbol_dollar}{CAMELBEE_SECURITY_JWKS_CACHE_DURATION:300000}
+    role-claims:
+      - realm_access.roles
+      - resource_access.camelbee-app.roles
+    scope-claims:
+      - scope
+      - scp
+    clock-skew: ${symbol_dollar}{CAMELBEE_SECURITY_CLOCK_SKEW:30}
+#end
+#if( $interfaces.contains("GRPC"))
+  grpc-server:
+    port: ${symbol_dollar}{CAMELBEE_GRPC_SERVER_PORT:8199}
+#end
+#if( $interfaces.contains("WEBSOCKET"))
+  websocket-server:
+    port: ${symbol_dollar}{CAMELBEE_WEBSOCKET_SERVER_PORT:8299}
+#end
+
+server:
+  port: 8080
+
+#if( $interfaces.contains("SOAP"))
+## this is needed to expose SOAP in the SOAPEndpointConfig
+cxf:
+  path: /soap
+#end
+
+#
+# Spring
+#
+spring:
+  main:
+    allow-bean-definition-overriding: true
+  application:
+    name: ${serviceName.toLowerCase()}
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("OLLAMA"))
+  mvc:
+## A request that waits on a local CPU-bound LLM (cold model load + generation, and 2+
+## calls when MCP tool-calling is active) can legitimately run for minutes. The servlet
+## container's default async request timeout is 30s, which is unrelated to and shorter than
+## LangChain4jAgentConfig's own 5-minute ChatModel timeout — without this override, Spring MVC
+## abandons the HTTP exchange at 30s and returns its own generic 503 (bypassing CamelBee's
+## error framework entirely), even though the LLM call is still happily running server-side.
+    async:
+      request-timeout: 300000
+#end
+#if( $interfaces.contains("MCP"))
+  ai:
+    mcp:
+      server:
+        protocol: STREAMABLE
+#end
+
+#if( $interfaces.contains("GRAPHQL"))
+  # GraphQL Configuration
+  graphql:
+    graphiql:
+      enabled: true
+      path: /graphiql
+    path: /graphql
+    cors:
+      allowed-origins: "*"
+      allowed-methods: GET,POST,OPTIONS
+      allowed-headers: "*"
+    schema:
+      printer:
+        enabled: true
+      locations: classpath:graphql/
+      file-extensions: .graphqls,.gql
+#end
+
+#if( $interfaces.contains("SQL") || $backends.contains("SQL") || $interfaces.contains("JPA") ||  $backends.contains("JPA"))
+  datasource:
+## in springboot if there is only one vendor use the default vendor every where but if there are more than one
+## we will use to create datasouces with DataSourceConfig class and when springboot sees that there is a datasroucebean created it does not create the default datasource
+#if( $uniqueVendorsCount == 1 )
+    sql:
+      init:
+        mode: always
+    # Hikari will use the above plus the following to setup connection pooling
+#if($defaultDatasourceVendor == "MARIADB")
+    hikari:
+      minimumIdle: 5
+      maximumPoolSize: 25
+      idleTimeout: 30000
+      poolName: SpringBootJPAHikariCP
+      maxLifetime: 2000000
+      connectionTimeout: 30000
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        useLocalSessionState: true
+        rewriteBatchedStatements: true
+        cacheResultSetMetadata: true
+        cacheServerConfiguration: true
+        elideSetAutoCommits: true
+        maintainTimeStats: false
+    generate-unique-name: true
+    url: ${symbol_dollar}{JDBC_MARIADB_URL:jdbc:mariadb://localhost:3306/CAMELBEE_DATABASE}
+    username: camelbee_user
+    password: secret
+    driver-class-name: org.mariadb.jdbc.Driver
+#end
+#if($defaultDatasourceVendor == "ORACLE")
+    hikari:
+      minimumIdle: 5
+      maximumPoolSize: 25
+      idleTimeout: 30000
+      poolName: SpringBootJPAHikariCP
+      maxLifetime: 2000000
+      connectionTimeout: 30000
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        useLocalSessionState: true
+        rewriteBatchedStatements: true
+        cacheResultSetMetadata: true
+        cacheServerConfiguration: true
+        elideSetAutoCommits: true
+        maintainTimeStats: false
+    generate-unique-name: true
+    url: ${symbol_dollar}{JDBC_ORACLE_URL:jdbc:oracle:thin:@localhost:1521/FREEPDB1}
+    username: camelbee_user
+    password: secret
+    driver-class-name: oracle.jdbc.OracleDriver
+#end
+#if($defaultDatasourceVendor == "POSTGRESQL")
+    hikari:
+      minimumIdle: 5
+      maximumPoolSize: 25
+      idleTimeout: 30000
+      poolName: SpringBootJPAHikariCP
+      maxLifetime: 2000000
+      connectionTimeout: 30000
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        useLocalSessionState: true
+        rewriteBatchedStatements: true
+        cacheResultSetMetadata: true
+        cacheServerConfiguration: true
+        elideSetAutoCommits: true
+        maintainTimeStats: false
+    generate-unique-name: true
+    url: ${symbol_dollar}{JDBC_POSTGRESQL_URL:jdbc:postgresql://localhost:5432/CAMELBEE_DATABASE}
+    username: camelbee_user
+    password: secret
+    driver-class-name: org.postgresql.Driver
+#end
+#if($defaultDatasourceVendor == "MYSQL")
+    hikari:
+      minimumIdle: 5
+      maximumPoolSize: 25
+      idleTimeout: 30000
+      poolName: SpringBootJPAHikariCP
+      maxLifetime: 2000000
+      connectionTimeout: 30000
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        useLocalSessionState: true
+        rewriteBatchedStatements: true
+        cacheResultSetMetadata: true
+        cacheServerConfiguration: true
+        elideSetAutoCommits: true
+        maintainTimeStats: false
+    generate-unique-name: true
+    url: ${symbol_dollar}{JDBC_MYSQL_URL:jdbc:mysql://localhost:3307/CAMELBEE_DATABASE}
+    username: camelbee_user
+    password: secret
+    driver-class-name: com.mysql.cj.jdbc.Driver
+#end
+#if($defaultDatasourceVendor == "MSSQL")
+    hikari:
+      minimumIdle: 5
+      maximumPoolSize: 25
+      idleTimeout: 30000
+      poolName: SpringBootJPAHikariCP
+      maxLifetime: 2000000
+      connectionTimeout: 30000
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        useLocalSessionState: true
+        rewriteBatchedStatements: true
+        cacheResultSetMetadata: true
+        cacheServerConfiguration: true
+        elideSetAutoCommits: true
+        maintainTimeStats: false
+    generate-unique-name: true
+    url: ${symbol_dollar}{JDBC_MSSQL_URL:jdbc:sqlserver://localhost:1433;databaseName=CAMELBEE_DATABASE;encrypt=false;ansiWarnings=true}
+    username: camelbee_user
+    password: Str0ngP@ssw0rd2024!
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+#end
+#if($defaultDatasourceVendor == "DB2")
+    hikari:
+      minimumIdle: 10
+      maximumPoolSize: 50
+      idleTimeout: 15000
+      poolName: SpringBootJPAHikariCP
+      maxLifetime: 180000
+      connectionTimeout: 5000
+      keepaliveTime: 30000
+      validationTimeout: 3000
+      leakDetectionThreshold: 30000
+      connectionTestQuery: SELECT 1 FROM SYSIBM.SYSDUMMY1
+      allowPoolSuspension: false
+      autoCommit: true
+      initializationFailTimeout: 5000
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        useLocalSessionState: true
+        rewriteBatchedStatements: true
+        cacheResultSetMetadata: true
+        cacheServerConfiguration: true
+        elideSetAutoCommits: true
+        maintainTimeStats: false
+    generate-unique-name: true
+    url: ${symbol_dollar}{JDBC_DB2_URL:jdbc:db2://localhost:50000/CAMELDB}
+    username: camelbee_user
+    password: secret
+    driver-class-name: com.ibm.db2.jcc.DB2Driver
+#end
+#else
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "MARIADB") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "MARIADB") || ($hasBackendSqlVendor && $backendSqlVendor == "MARIADB") || ($hasBackendJpaVendor && $backendJpaVendor == "MARIADB"))
+    mariadb:
+      hikari:
+        jdbc-url: ${symbol_dollar}{JDBC_MARIADB_URL:jdbc:mariadb://localhost:3306/CAMELBEE_DATABASE}
+        username: camelbee_user
+        password: secret
+        driver-class-name: org.mariadb.jdbc.Driver
+        minimum-idle: 5
+        maximum-pool-size: 25
+        idle-timeout: 30000
+        pool-name: MariaDbHikariCP
+        max-lifetime: 2000000
+        connection-timeout: 30000
+        # Additional recommended properties
+        auto-commit: true
+        data-source-properties:
+          cachePrepStmts: true
+          prepStmtCacheSize: 250
+          prepStmtCacheSqlLimit: 2048
+          useServerPrepStmts: true
+          useLocalSessionState: true
+          rewriteBatchedStatements: true
+          cacheResultSetMetadata: true
+          cacheServerConfiguration: true
+          elideSetAutoCommits: true
+          maintainTimeStats: false
+#end
+
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "ORACLE") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "ORACLE") || ($hasBackendSqlVendor && $backendSqlVendor == "ORACLE") || ($hasBackendJpaVendor && $backendJpaVendor == "ORACLE"))
+    oracle:
+      hikari:
+        jdbc-url: ${symbol_dollar}{JDBC_ORACLE_URL:jdbc:oracle:thin:@localhost:1521/FREEPDB1}
+        username: camelbee_user
+        password: secret
+        driver-class-name: oracle.jdbc.OracleDriver
+        minimum-idle: 5
+        maximum-pool-size: 25
+        idle-timeout: 30000
+        pool-name: OracleHikariCP
+        max-lifetime: 2000000
+        connection-timeout: 30000
+        # Additional recommended properties
+        auto-commit: true
+        data-source-properties:
+          cachePrepStmts: true
+          prepStmtCacheSize: 250
+          prepStmtCacheSqlLimit: 2048
+          useServerPrepStmts: true
+          useLocalSessionState: true
+          rewriteBatchedStatements: true
+          cacheResultSetMetadata: true
+          cacheServerConfiguration: true
+          elideSetAutoCommits: true
+          maintainTimeStats: false
+#end
+
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "POSTGRESQL") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "POSTGRESQL") || ($hasBackendSqlVendor && $backendSqlVendor == "POSTGRESQL") || ($hasBackendJpaVendor && $backendJpaVendor == "POSTGRESQL"))
+    postgresql:
+      hikari:
+        jdbc-url: ${symbol_dollar}{JDBC_POSTGRESQL_URL:jdbc:postgresql://localhost:5432/CAMELBEE_DATABASE}
+        username: camelbee_user
+        password: secret
+        driver-class-name: org.postgresql.Driver
+        minimum-idle: 5
+        maximum-pool-size: 25
+        idle-timeout: 30000
+        pool-name: PostgreSqlHikariCP
+        max-lifetime: 2000000
+        connection-timeout: 30000
+        # Additional recommended properties
+        auto-commit: true
+        data-source-properties:
+          cachePrepStmts: true
+          prepStmtCacheSize: 250
+          prepStmtCacheSqlLimit: 2048
+          useServerPrepStmts: true
+          useLocalSessionState: true
+          rewriteBatchedStatements: true
+          cacheResultSetMetadata: true
+          cacheServerConfiguration: true
+          elideSetAutoCommits: true
+          maintainTimeStats: false
+#end
+
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "MYSQL") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "MYSQL") || ($hasBackendSqlVendor && $backendSqlVendor == "MYSQL") || ($hasBackendJpaVendor && $backendJpaVendor == "MYSQL"))
+    mysql:
+      hikari:
+        jdbc-url: ${symbol_dollar}{JDBC_MYSQL_URL:jdbc:mysql://localhost:3307/CAMELBEE_DATABASE}
+        username: camelbee_user
+        password: secret
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        minimum-idle: 5
+        maximum-pool-size: 25
+        idle-timeout: 30000
+        pool-name: MySqlHikariCP
+        max-lifetime: 2000000
+        connection-timeout: 30000
+        # Additional recommended properties
+        auto-commit: true
+        data-source-properties:
+          cachePrepStmts: true
+          prepStmtCacheSize: 250
+          prepStmtCacheSqlLimit: 2048
+          useServerPrepStmts: true
+          useLocalSessionState: true
+          rewriteBatchedStatements: true
+          cacheResultSetMetadata: true
+          cacheServerConfiguration: true
+          elideSetAutoCommits: true
+          maintainTimeStats: false
+#end
+
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "MSSQL") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "MSSQL") || ($hasBackendSqlVendor && $backendSqlVendor == "MSSQL") || ($hasBackendJpaVendor && $backendJpaVendor == "MSSQL"))
+    mssql:
+      hikari:
+        jdbc-url: ${symbol_dollar}{JDBC_MSSQL_URL:jdbc:sqlserver://localhost:1433;databaseName=CAMELBEE_DATABASE;encrypt=false;ansiWarnings=true}
+        username: camelbee_user
+        password: Str0ngP@ssw0rd2024!
+        driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+        minimum-idle: 5
+        maximum-pool-size: 25
+        idle-timeout: 30000
+        pool-name: MsSqlHikariCP
+        max-lifetime: 2000000
+        connection-timeout: 30000
+        # Additional recommended properties
+        auto-commit: true
+        data-source-properties:
+          cachePrepStmts: true
+          prepStmtCacheSize: 250
+          prepStmtCacheSqlLimit: 2048
+          useServerPrepStmts: true
+          useLocalSessionState: true
+          rewriteBatchedStatements: true
+          cacheResultSetMetadata: true
+          cacheServerConfiguration: true
+          elideSetAutoCommits: true
+          maintainTimeStats: false
+#end
+
+#if(($hasInterfaceSqlVendor && $interfaceSqlVendor == "DB2") || ($hasInterfaceJpaVendor && $interfaceJpaVendor == "DB2") || ($hasBackendSqlVendor && $backendSqlVendor == "DB2") || ($hasBackendJpaVendor && $backendJpaVendor == "DB2"))
+    db2:
+      hikari:
+        jdbc-url: ${symbol_dollar}{JDBC_DB2_URL:jdbc:db2://localhost:50000/CAMELDB}
+        username: camelbee_user
+        password: secret
+        driver-class-name: com.ibm.db2.jcc.DB2Driver
+        minimumIdle: 10
+        maximumPoolSize: 50
+        idleTimeout: 15000
+        poolName: SpringBootJPAHikariCP
+        maxLifetime: 180000
+        connectionTimeout: 5000
+        keepaliveTime: 30000
+        validationTimeout: 3000
+        leakDetectionThreshold: 30000
+        connectionTestQuery: SELECT 1 FROM SYSIBM.SYSDUMMY1
+        allowPoolSuspension: false
+        autoCommit: true
+        initializationFailTimeout: 5000
+        # Additional recommended properties
+        auto-commit: true
+        data-source-properties:
+          cachePrepStmts: true
+          prepStmtCacheSize: 250
+          prepStmtCacheSqlLimit: 2048
+          useServerPrepStmts: true
+          useLocalSessionState: true
+          rewriteBatchedStatements: true
+          cacheResultSetMetadata: true
+          cacheServerConfiguration: true
+          elideSetAutoCommits: true
+          maintainTimeStats: false
+#end
+#end
+#else
+  autoconfigure:
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+#end
+
+#if( $interfaces.contains("JPA") || $backends.contains("JPA"))
+# Spring Data JPA configuration
+  jpa:
+#if( $uniqueVendorsCount == 1 )
+    enabled: true
+    hibernate:
+      ddl-auto: none
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+#if($defaultDatasourceVendor == "MARIADB")
+    database-platform: org.hibernate.dialect.MariaDBDialect
+    packages: ${package}.model.api.jpa.mariadb,${package}.model.infra.jpa.mariadb
+#elseif($defaultDatasourceVendor == "POSTGRESQL")
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    packages: ${package}.model.api.jpa.postgresql,${package}.model.infra.jpa.postgresql
+#elseif($defaultDatasourceVendor == "ORACLE")
+    database-platform: org.hibernate.dialect.OracleDialect
+    packages: ${package}.model.api.jpa.oracle,${package}.model.infra.jpa.oracle
+#elseif($defaultDatasourceVendor == "MYSQL")
+    database-platform: org.hibernate.dialect.MySQLDialect
+    packages: ${package}.model.api.jpa.mysql,${package}.model.infra.jpa.mysql
+#elseif($defaultDatasourceVendor == "MSSQL")
+    database-platform: org.hibernate.dialect.SQLServerDialect
+    packages: ${package}.model.api.jpa.mssql,${package}.model.infra.jpa.mssql
+#elseif($defaultDatasourceVendor == "DB2")
+    database-platform: org.hibernate.dialect.DB2Dialect
+    packages: ${package}.model.api.jpa.db2,${package}.model.infra.jpa.db2
+#end
+#else
+    enabled: false # disabled because Jpa is initialized in the PersistenceUnitConfig.java
+#if(($hasInterfaceJpaVendor && $interfaceJpaVendor == "MARIADB") || ($hasBackendJpaVendor && $backendJpaVendor == "MARIADB"))
+    mariadb:
+      hibernate:
+        ddl-auto: none
+        naming:
+          physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+      database-platform: org.hibernate.dialect.MariaDBDialect
+      packages: ${package}.model.api.jpa.mariadb,${package}.model.infra.jpa.mariadb
+#end
+#if(($hasInterfaceJpaVendor && $interfaceJpaVendor == "POSTGRESQL") || ($hasBackendJpaVendor && $backendJpaVendor == "POSTGRESQL"))
+    postgresql:
+      hibernate:
+        ddl-auto: none
+        naming:
+          physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+      database-platform: org.hibernate.dialect.PostgreSQLDialect
+      packages: ${package}.model.api.jpa.postgresql,${package}.model.infra.jpa.postgresql
+#end
+#if(($hasInterfaceJpaVendor && $interfaceJpaVendor == "ORACLE") || ($hasBackendJpaVendor && $backendJpaVendor == "ORACLE"))
+    oracle:
+      hibernate:
+        ddl-auto: none
+        naming:
+          physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+      database-platform: org.hibernate.dialect.OracleDialect
+      packages: ${package}.model.api.jpa.oracle,${package}.model.infra.jpa.oracle
+#end
+#if(($hasInterfaceJpaVendor && $interfaceJpaVendor == "MYSQL") || ($hasBackendJpaVendor && $backendJpaVendor == "MYSQL"))
+    mysql:
+      hibernate:
+        ddl-auto: none
+        naming:
+          physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+      database-platform: org.hibernate.dialect.MySQLDialect
+      packages: ${package}.model.api.jpa.mysql,${package}.model.infra.jpa.mysql
+#end
+#if(($hasInterfaceJpaVendor && $interfaceJpaVendor == "MSSQL") || ($hasBackendJpaVendor && $backendJpaVendor == "MSSQL"))
+    mssql:
+      hibernate:
+        ddl-auto: none
+        naming:
+          physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+      database-platform: org.hibernate.dialect.SQLServerDialect
+      packages: ${package}.model.api.jpa.mssql,${package}.model.infra.jpa.mssql
+#end
+#if(($hasInterfaceJpaVendor && $interfaceJpaVendor == "DB2") || ($hasBackendJpaVendor && $backendJpaVendor == "DB2"))
+    db2:
+      hibernate:
+        ddl-auto: none
+        naming:
+          physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+      database-platform: org.hibernate.dialect.DB2Dialect
+      packages: ${package}.model.api.jpa.db2,${package}.model.infra.jpa.db2
+#end
+#end
+#end
+
+#if( $interfaces.contains("JMS") ||  $backends.contains("JMS"))
+  # Spring JMS configuration
+  artemis:
+    mode: native
+    broker-url: ${symbol_dollar}{JMS_URL:tcp://localhost:61616}
+    user: ${symbol_dollar}{JMS_USERNAME:artemis}
+    password: ${symbol_dollar}{JMS_PASSWORD:artemis}
+#end
+#if( $interfaces.contains("RABBITMQ") ||  $backends.contains("RABBITMQ"))
+  # Spring RabbitMQ connection configuration
+  rabbitmq:
+    host: ${symbol_dollar}{RABBITMQ_HOST:localhost}
+    port: ${symbol_dollar}{RABBITMQ_PORT:5674}
+    username: ${symbol_dollar}{RABBITMQ_USERNAME:guest}
+    password: ${symbol_dollar}{RABBITMQ_PASSWORD:guest}
+#end
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB") || ( $backends.contains("CACHE") && ( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY") )))
+  # Spring Data configuration
+  data:
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+    mongodb:
+      uri: ${symbol_dollar}{MONGODB_URI:mongodb://root:example@localhost:27017/camelbee?authSource=admin}
+#end
+#if( $backends.contains("CACHE") && ( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY") ))
+    # Spring Data Redis — required for Spring Boot's Redis health indicator auto-configuration
+    # (Camel spring-redis component manages its own connection via URI params — this is for health check only)
+    redis:
+      host: ${symbol_dollar}{CACHE_REDIS_HOST:localhost}
+      port: ${symbol_dollar}{CACHE_REDIS_PORT:6379}
+#end
+#end
+#if( $interfaces.contains("CASSANDRA") ||  $backends.contains("CASSANDRA"))
+  # Spring Data Cassandra configuration
+  cassandra:
+    contact-points: ${symbol_dollar}{CASSANDRA_CONTACT_POINTS:localhost}
+    port: ${symbol_dollar}{CASSANDRA_PORT:9042}
+    keyspace-name: ${symbol_dollar}{CASSANDRA_KEYSPACE:camelbee_database}
+    local-datacenter: ${symbol_dollar}{CASSANDRA_LOCAL_DATACENTER:datacenter1}
+    username: ${symbol_dollar}{CASSANDRA_USERNAME:cassandra}
+    password: ${symbol_dollar}{CASSANDRA_PASSWORD:cassandra}
+    schema-action: NONE
+#end
+
+# all access to actuator endpoints without security
+management:
+  server:
+    port: 8080
+  security:
+    enabled: false
+  # expose actuator endpoint via HTTP for info,health,camelroutes
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+      base-path: /
+      path-mapping:
+        prometheus: metrics
+        metrics: metrics-default
+  # show verbose health details (/actuator/info) so you can see Camel information also
+  endpoint:
+    hystrix:
+      stream:
+        enabled: true
+    health:
+      show-details: always
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  # allow to obtain basic information about Camel routes (read only mode)
+    camelroutes:
+      enabled: true
+      read-only: true
+#if( $backends.contains("CACHE") && ( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY") ))
+  # Disable Spring Boot's auto-configured Redis health indicator — Camel spring-redis
+  # component manages its own connection; the auto-config uses Jedis which may timeout
+  # independently and incorrectly report the app as DOWN.
+  health:
+    redis:
+      enabled: false
+#end
+    
+# Logging
+logging:
+  level:
+    org.springframework.web: INFO
+    org.apache.camel: INFO
+    # Two different packages, both worth knowing:
+    #   org.camelbee  = the CamelBee framework itself (tracer, LoggingService, AuthService,
+    #                   route configurer). Fixed name — it lives in the io.camelbee:camelbee-*
+    #                   dependency jars, so it is NOT affected by this project's package.
+    #   ${package}  = this service's own code (routes, mappers, processors).
+    # Turn the second one up to DEBUG while working on your routes.
+    org.camelbee: INFO
+    ${package}: INFO
+
+# Camel
+#
+camel:
+  context:
+    name: ${artifactId}
+  threads:
+    virtual:
+      enabled: true
+  springboot:
+    use-breadcrumb: true
+    use-m-d-c-logging: true
+    # The Camel context name
+    name: ${serviceName.toLowerCase()}
+
+  component:
+    servlet:
+      mapping:
+        context-path: /*
+    mapstruct:
+      mapper-package-name: ${package}.mapper
+#if( $interfaces.contains("KAFKA") ||  $backends.contains("KAFKA"))
+    kafka:
+      brokers: ${symbol_dollar}{KAFKA_URL:localhost:9092}
+      groupId: "${serviceName.toLowerCase()}"
+      autoOffsetReset: "earliest"
+#if( $interfacesDetails.contains("SCHEMAREGISTRY") || $backendsDetails.contains("SCHEMAREGISTRY"))
+      # Apicurio Registry URL. Apicurio's serdes can also point at a Confluent
+      # Schema Registry by using its Confluent-compatibility endpoint
+      # (e.g. http://confluent-sr:8081/apis/ccompat/v6) and setting
+      # `apicurio.registry.use-id=contentId` plus the Legacy4ByteIdHandler.
+      additional-properties:
+        "[apicurio.registry.url]": ${symbol_dollar}{KAFKA_SCHEMA_REGISTRY_URL:http://localhost:8081/apis/registry/v2}
+        "[apicurio.registry.auto-register]": "true"
+        # Pin the wire format: carry the schema id in Kafka message headers and keep the value
+        # payload as the bare Avro datum. Apicurio serde 2.x defaulted to this; serde 3.x defaults
+        # to an inline Confluent-style id prefix on the payload. Pinning this keeps the on-the-wire
+        # contract stable across registry-serde version bumps. To intentionally emit the Confluent
+        # inline format, set this to "false" and add "[apicurio.registry.as-confluent]": "true".
+        "[apicurio.registry.headers.enabled]": "true"
+#end
+#end
+#if( $interfaces.contains("RABBITMQ") ||  $backends.contains("RABBITMQ"))
+    spring-rabbitmq:
+      # turn on auto declare so the exchange, queues are automatic created if not already present in rabbitmq broker
+      auto-declare: true
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+    paho-mqtt5:
+      client-id: ${serviceName.toLowerCase()}-camel-client
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS"))
+    aws2-sqs:
+      access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+      secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+      region: ${symbol_dollar}{AWS_REGION:us-east-1}
+      override-endpoint: true
+      uri-endpoint-override: ${symbol_dollar}{AWS_SQS_ENDPOINT_URL:http://localhost:4566}
+      trust-all-certificates: true
+#end
+#if( $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+    aws2-ddb:
+      access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+      secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+      region: ${symbol_dollar}{AWS_REGION:us-east-1}
+      override-endpoint: true
+      uri-endpoint-override: ${symbol_dollar}{AWS_DYNAMODB_ENDPOINT_URL:http://localhost:4566}
+      trust-all-certificates: true
+#end
+#if( $backends.contains("AWSSNS"))
+    aws2-sns:
+      access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+      secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+      region: ${symbol_dollar}{AWS_REGION:us-east-1}
+      override-endpoint: true
+      uri-endpoint-override: ${symbol_dollar}{AWS_SNS_ENDPOINT_URL:http://localhost:4566}
+      trust-all-certificates: true
+#end
+#if( $interfaces.contains("AWSS3") || $backends.contains("AWSS3"))
+    aws2-s3:
+      access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+      secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+      region: ${symbol_dollar}{AWS_REGION:us-east-1}
+      override-endpoint: true
+      uri-endpoint-override: ${symbol_dollar}{AWS_S3_ENDPOINT_URL:http://localhost:4566}
+      force-path-style: true
+      trust-all-certificates: true
+#end
+  # jackson properties
+  dataformat:
+    jackson:
+      object-mapper: jacksonObjectMapper
+      disable-features: FAIL_ON_EMPTY_BEANS
+      pretty-print: true
+      include: NON_NULL
+
+#set($allBackendTech = 'AMQP,AWSDYNAMODB,AWSS3,AWSSNS,AWSSQS,CACHE,CASSANDRA,EMAIL,FTP,SFTP,JMS,KAFKA,MONGODB,MQTT,RABBITMQ')
+#set($allFrontEndTech = 'AMQP,AWSDYNAMODB,AWSS3,AWSSQS,CASSANDRA,EMAIL,FTP,SFTP,JMS,KAFKA,MONGODB,MQTT,RABBITMQ,SOAP')
+#set($backendsArray = $backends.split(","))
+#set($interfacesArray = $interfaces.split(","))
+#set($foundBackend = false)
+#foreach($backend in $backendsArray)
+#if($allBackendTech.contains($$backend))
+#set($foundBackend = true)
+#end
+#end
+#set($foundInterface = false)
+#foreach($interface in $interfacesArray)
+#if($allFrontEndTech.contains($interface))
+#set($foundInterface = true)
+#end
+#end
+## LANGCHAIN4J backends carry their connection settings in this section too
+#if($backends.contains("LANGCHAIN4JAGENT") || $backends.contains("LANGCHAIN4JEMBEDDING"))
+#set($foundBackend = true)
+#end
+
+#if($foundBackend || $foundInterface)
+${serviceName.toLowerCase()}:
+#if($interfaces.contains("SOAP"))
+  order-soap-service:
+    url: ${symbol_dollar}{ORDER_SOAP_URL:/order-soap-service/v1}
+#end
+#if( $interfaces.contains("AMQP") ||  $backends.contains("AMQP"))
+  amqp:
+    url: ${symbol_dollar}{AMQP_URL:amqp://localhost:5672?amqp.saslMechanisms=PLAIN}
+    username: ${symbol_dollar}{AMQP_USERNAME:camelbee}
+    password: ${symbol_dollar}{AMQP_PASSWORD:password}
+#end
+#if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
+  mqtt:
+    broker-url: ${symbol_dollar}{MQTT_URL:tcp://localhost:1883}
+#end
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS"))
+  aws:
+    region: ${symbol_dollar}{AWS_REGION:us-east-1}
+    access-key: ${symbol_dollar}{AWS_ACCESS_KEY:test}
+    secret-key: ${symbol_dollar}{AWS_SECRET_KEY:test}
+    sqs:
+      endpoint-url: ${symbol_dollar}{AWS_SQS_ENDPOINT_URL:http://localhost:4566}
+#end
+#if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
+  cassandra:
+    contact-points: ${symbol_dollar}{CASSANDRA_CONTACT_POINTS:localhost}
+    keyspace: ${symbol_dollar}{CASSANDRA_KEYSPACE:camelbee_database}
+#end
+#if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
+  mongodb:
+    database: ${symbol_dollar}{MONGODB_DATABASE:camelbee}
+    events-collection: order_events
+    results-collection: order_event_results
+    purchases-collection: camelbee_purchases
+#end
+#if( $backends.contains("CACHE"))
+  cache:
+    vendor: $backendsDetails
+#if( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY"))
+    host: ${symbol_dollar}{CACHE_REDIS_HOST:localhost}
+    port: ${symbol_dollar}{CACHE_REDIS_PORT:6379}
+#elseif( $backendsDetails.contains("CAFFEINE"))
+    max-size: ${symbol_dollar}{CACHE_CAFFEINE_MAX_SIZE:10000}
+    expire-after-write-minutes: ${symbol_dollar}{CACHE_CAFFEINE_EXPIRE_MINUTES:60}
+#elseif( $backendsDetails.contains("INFINISPAN"))
+    hosts: ${symbol_dollar}{CACHE_INFINISPAN_HOSTS:localhost:11222}
+    username: ${symbol_dollar}{CACHE_INFINISPAN_USERNAME:camelbee}
+    password: ${symbol_dollar}{CACHE_INFINISPAN_PASSWORD:camelbee}
+#end
+#end
+#if( $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+  awsdynamodb:
+    order-events-table: ${symbol_dollar}{DYNAMODB_ORDER_EVENTS_TABLE:camelbee_order_events}
+    order-event-results-table: ${symbol_dollar}{DYNAMODB_ORDER_EVENT_RESULTS_TABLE:camelbee_order_event_results}
+    purchases-table: ${symbol_dollar}{DYNAMODB_PURCHASES_TABLE:camelbee_purchases}
+#end
+#if($hasFtpInterface || $hasFtpBackend)
+  ftp:
+    host: ${symbol_dollar}{FTP_HOST:localhost}
+    port: ${symbol_dollar}{FTP_PORT:21}
+    username: ${symbol_dollar}{FTP_USERNAME:camelbee}
+    password: ${symbol_dollar}{FTP_PASSWORD:camelbee}
+    poll:
+      period: ${symbol_dollar}{FTP_POLL_PERIOD:5000}
+#end
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+  sftp:
+    host: ${symbol_dollar}{SFTP_HOST:localhost}
+    port: ${symbol_dollar}{SFTP_PORT:22}
+    username: ${symbol_dollar}{SFTP_USERNAME:camelbee}
+    password: ${symbol_dollar}{SFTP_PASSWORD:camelbee}
+    poll:
+      period: ${symbol_dollar}{SFTP_POLL_PERIOD:5000}
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT"))
+#set($lc4jAgentTech = "LANGCHAIN4JAGENT")
+#set($lc4jAgentDetails = "#getBackendDetails($lc4jAgentTech)")
+  langchain4jagent:
+#if( $lc4jAgentDetails.contains("OPENAI"))
+    openai:
+      api-key: ${symbol_dollar}{LANGCHAIN4JAGENT_OPENAI_API_KEY:demo}
+      model-name: ${symbol_dollar}{LANGCHAIN4JAGENT_OPENAI_MODEL_NAME:gpt-4o-mini}
+      base-url: ${symbol_dollar}{LANGCHAIN4JAGENT_OPENAI_BASE_URL:http://localhost:8091/openai/v1}
+#elseif( $lc4jAgentDetails.contains("ANTHROPIC"))
+    anthropic:
+      api-key: ${symbol_dollar}{LANGCHAIN4JAGENT_ANTHROPIC_API_KEY:demo}
+      model-name: ${symbol_dollar}{LANGCHAIN4JAGENT_ANTHROPIC_MODEL_NAME:claude-haiku-4-5-20251001}
+      base-url: ${symbol_dollar}{LANGCHAIN4JAGENT_ANTHROPIC_BASE_URL:http://localhost:8091/anthropic/v1}
+#elseif( $lc4jAgentDetails.contains("MISTRALAI"))
+    mistralai:
+      api-key: ${symbol_dollar}{LANGCHAIN4JAGENT_MISTRALAI_API_KEY:demo}
+      model-name: ${symbol_dollar}{LANGCHAIN4JAGENT_MISTRALAI_MODEL_NAME:mistral-small-latest}
+      base-url: ${symbol_dollar}{LANGCHAIN4JAGENT_MISTRALAI_BASE_URL:http://localhost:8091/mistralai/v1}
+#elseif( $lc4jAgentDetails.contains("OLLAMA"))
+    ollama:
+      base-url: ${symbol_dollar}{LANGCHAIN4JAGENT_OLLAMA_BASE_URL:http://localhost:11434}
+      model-name: ${symbol_dollar}{LANGCHAIN4JAGENT_OLLAMA_MODEL_NAME:llama3.2:1b}
+#end
+#if( $lc4jAgentDetails.contains("MCP"))
+    mcp:
+      url: ${symbol_dollar}{LANGCHAIN4JAGENT_MCP_URL:http://localhost:3001/mcp}
+#end
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING"))
+#set($lc4jEmbTech = "LANGCHAIN4JEMBEDDING")
+#set($lc4jEmbDetails = "#getBackendDetails($lc4jEmbTech)")
+  langchain4jembedding:
+#if( $lc4jEmbDetails.contains("QDRANT"))
+    qdrant:
+      host: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_QDRANT_HOST:localhost}
+      port: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_QDRANT_PORT:6334}
+      collection-name: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_QDRANT_COLLECTION:${serviceName.toLowerCase()}-purchases}
+#elseif( $lc4jEmbDetails.contains("WEAVIATE"))
+    weaviate:
+      host: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_WEAVIATE_HOST:localhost:8087}
+      object-class: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_WEAVIATE_OBJECT_CLASS:Purchase}
+#elseif( $lc4jEmbDetails.contains("PGVECTOR"))
+    pgvector:
+      host: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_HOST:localhost}
+      port: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_PORT:5433}
+      database: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_DATABASE:vectordb}
+      user: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_USER:postgres}
+      password: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_PASSWORD:postgres}
+      table: ${symbol_dollar}{LANGCHAIN4JEMBEDDING_PGVECTOR_TABLE:embeddings}
+#elseif( $lc4jEmbDetails.contains("INMEMORY"))
+    ## INMEMORY vendor: in-JVM InMemoryEmbeddingStore — no connection settings needed
+    inmemory: {}
+#end
+#end
+## handle specific resource for all these backends and frontends
+## AMQP,CACHE,CASSANDRA,EMAIL,FILE,FTP,JMS,JPA,KAFKA,MONGODB,MQTT,RABBITMQ,REST,S3,SOAP,SSE,WEBSOCKET
+#if( $interfaces.contains("AMQP") || $interfaces.contains("JMS") ||  $interfaces.contains("RABBITMQ") || $interfaces.contains("AWSSQS"))
+## Get interface details using variables instead of direct method calls
+#set($amqpInterface = "AMQP")
+#set($jmsInterface = "JMS")
+#set($rabbitInterface = "RABBITMQ")
+#set($awssqsInterface = "AWSSQS")
+## Call macros without parentheses using the reference notation
+#set($amqpOps = "#getInterfaceOperations($amqpInterface)")
+#set($jmsOps = "#getInterfaceOperations($jmsInterface)")
+#set($rabbitOps = "#getInterfaceOperations($rabbitInterface)")
+#set($awssqsOps = "#getInterfaceOperations($awssqsInterface)")
+#if($amqpOps.contains("CRO") || $jmsOps.contains("CRO") || $rabbitOps.contains("CRO") || $awssqsOps.contains("CRO"))
+  northbound-createorder-queue: ${serviceName.toLowerCase()}-northbound-createorder-queue
+#end
+#if($amqpOps.contains("CRB") || $jmsOps.contains("CRB") || $rabbitOps.contains("CRB") || $awssqsOps.contains("CRB"))
+  northbound-createordersbatch-queue: ${serviceName.toLowerCase()}-northbound-createordersbatch-queue
+#end
+#if($amqpOps.contains("REO") || $jmsOps.contains("REO") || $rabbitOps.contains("REO") || $awssqsOps.contains("REO"))
+  northbound-replaceorder-queue: ${serviceName.toLowerCase()}-northbound-replaceorder-queue
+#end
+#if($amqpOps.contains("UPO") || $jmsOps.contains("UPO") || $rabbitOps.contains("UPO") || $awssqsOps.contains("UPO"))
+  northbound-updateorder-queue: ${serviceName.toLowerCase()}-northbound-updateorder-queue
+#end
+#if($amqpOps.contains("DEO") || $jmsOps.contains("DEO") || $rabbitOps.contains("DEO") || $awssqsOps.contains("DEO"))
+  northbound-deleteorder-queue: ${serviceName.toLowerCase()}-northbound-deleteorder-queue
+#end
+#end
+
+#if( $backends.contains("AMQP") || $backends.contains("JMS") || $backends.contains("RABBITMQ") || $backends.contains("AWSSQS"))
+## Get interface details using variables instead of direct method calls
+#set($amqpInterface = "AMQP")
+#set($jmsInterface = "JMS")
+#set($rabbitInterface = "RABBITMQ")
+#set($awssqsBackend = "AWSSQS")
+## Call macros without parentheses using the reference notation
+#set($amqpOps = "#getBackendOperations($amqpInterface)")
+#set($jmsOps = "#getBackendOperations($jmsInterface)")
+#set($rabbitOps = "#getBackendOperations($rabbitInterface)")
+#set($awssqsOps = "#getBackendOperations($awssqsBackend)")
+#if($amqpOps.contains("CRO") || $jmsOps.contains("CRO") || $rabbitOps.contains("CRO") || $awssqsOps.contains("CRO"))
+  southbound-createorder-queue: ${serviceName.toLowerCase()}-southbound-createorder-queue
+#end
+#if($amqpOps.contains("CRB") || $jmsOps.contains("CRB") || $rabbitOps.contains("CRB") || $awssqsOps.contains("CRB"))
+  southbound-createordersbatch-queue: ${serviceName.toLowerCase()}-southbound-createordersbatch-queue
+#end
+#if($amqpOps.contains("REO") || $jmsOps.contains("REO") || $rabbitOps.contains("REO") || $awssqsOps.contains("REO"))
+  southbound-replaceorder-queue: ${serviceName.toLowerCase()}-southbound-replaceorder-queue
+#end
+#if($amqpOps.contains("UPO") || $jmsOps.contains("UPO") || $rabbitOps.contains("UPO") || $awssqsOps.contains("UPO"))
+  southbound-updateorder-queue: ${serviceName.toLowerCase()}-southbound-updateorder-queue
+#end
+#if($amqpOps.contains("DEO") || $jmsOps.contains("DEO") || $rabbitOps.contains("DEO") || $awssqsOps.contains("DEO"))
+  southbound-deleteorder-queue: ${serviceName.toLowerCase()}-southbound-deleteorder-queue
+#end
+#end
+#if( $interfaces.contains("KAFKA") || $interfaces.contains("MQTT"))
+#set($kafkaInterface = "KAFKA")
+#set($mqttInterface = "MQTT")
+#set($kafkaOps = "#getInterfaceOperations($kafkaInterface)")
+#set($mqttOps = "#getInterfaceOperations($mqttInterface)")
+#if($kafkaOps.contains("CRO") || $mqttOps.contains("CRO"))
+  northbound-createorder-topic: ${serviceName.toLowerCase()}-northbound-createorder-topic
+#end
+#if($kafkaOps.contains("CRB") || $mqttOps.contains("CRB"))
+  northbound-createordersbatch-topic: ${serviceName.toLowerCase()}-northbound-createordersbatch-topic
+#end
+#if($kafkaOps.contains("REO") || $mqttOps.contains("REO"))
+  northbound-replaceorder-topic: ${serviceName.toLowerCase()}-northbound-replaceorder-topic
+#end
+#if($kafkaOps.contains("UPO") || $mqttOps.contains("UPO"))
+  northbound-updateorder-topic: ${serviceName.toLowerCase()}-northbound-updateorder-topic
+#end
+#if($kafkaOps.contains("DEO") || $mqttOps.contains("DEO"))
+  northbound-deleteorder-topic: ${serviceName.toLowerCase()}-northbound-deleteorder-topic
+#end
+#end
+#if( $backends.contains("KAFKA") || $backends.contains("MQTT"))
+#set($kafkaInterface = "KAFKA")
+#set($mqttInterface = "MQTT")
+#set($kafkaOps = "#getBackendOperations($kafkaInterface)")
+#set($mqttOps = "#getBackendOperations($mqttInterface)")
+#if($kafkaOps.contains("CRO") || $mqttOps.contains("CRO"))
+  southbound-createorder-topic: ${serviceName.toLowerCase()}-southbound-createorder-topic
+#end
+#if($kafkaOps.contains("CRB") || $mqttOps.contains("CRB"))
+  southbound-createordersbatch-topic: ${serviceName.toLowerCase()}-southbound-createordersbatch-topic
+#end
+#if($kafkaOps.contains("REO") || $mqttOps.contains("REO"))
+  southbound-replaceorder-topic: ${serviceName.toLowerCase()}-southbound-replaceorder-topic
+#end
+#if($kafkaOps.contains("UPO") || $mqttOps.contains("UPO"))
+  southbound-updateorder-topic: ${serviceName.toLowerCase()}-southbound-updateorder-topic
+#end
+#if($kafkaOps.contains("DEO") || $mqttOps.contains("DEO"))
+  southbound-deleteorder-topic: ${serviceName.toLowerCase()}-southbound-deleteorder-topic
+#end
+#end
+#if( $backends.contains("AWSSNS"))
+#set($awssnsBackend = "AWSSNS")
+#set($awssnsOps = "#getBackendOperations($awssnsBackend)")
+#if($awssnsOps.contains("CRO"))
+  southbound-createorder-topic-sns: ${serviceName.toLowerCase()}-southbound-createorder-topic-sns
+#end
+#if($awssnsOps.contains("REO"))
+  southbound-replaceorder-topic-sns: ${serviceName.toLowerCase()}-southbound-replaceorder-topic-sns
+#end
+#if($awssnsOps.contains("UPO"))
+  southbound-updateorder-topic-sns: ${serviceName.toLowerCase()}-southbound-updateorder-topic-sns
+#end
+#if($awssnsOps.contains("DEO"))
+  southbound-deleteorder-topic-sns: ${serviceName.toLowerCase()}-southbound-deleteorder-topic-sns
+#end
+#end
+#if( $interfaces.contains("AWSS3"))
+  northbound-events-bucket: ${serviceName.toLowerCase()}-northbound-events-bucket
+#end
+#if ( $backends.contains("AWSS3"))
+  southbound-events-bucket: ${serviceName.toLowerCase()}-southbound-events-bucket
+#end
+#end
+
+#if( $backends.contains("REST"))
+backend-purchase-rest-api:
+  url: ${symbol_dollar}{BACKEND_REST_URL:http://localhost:8091}/purchase-service-api/purchases
+  uri: /purchase-service-api/purchases
+#end
+
+#if( $backends.contains("SOAP"))
+backend-purchase-soap-service:
+  url: ${symbol_dollar}{BACKEND_SOAP_URL:http://localhost:8091}/purchase-service-soap
+  uri: /purchase-service-soap
+#end
+    
+#if( $backends.contains("GRPC"))
+backend-purchase-grpc-api:
+  url: ${symbol_dollar}{BACKEND_GRPC_URL:localhost:8091}
+#end
+
+---
+# ============================================
+# TEST PROFILE
+# ============================================
+spring:
+  config:
+    activate:
+      on-profile: test
+
+logging:
+  level:
+    root: DEBUG
+    org.camelbee: DEBUG
+    ${package}: DEBUG
+    # Embedded server internals are extremely verbose at DEBUG (esp. the MCP SSE endpoint);
+    # keep them at WARN so test output stays readable.
+    org.eclipse.jetty: WARN
+
+---
+# ============================================
+# INTEGRATION TEST PROFILE
+# ============================================
+spring:
+  config:
+    activate:
+      on-profile: itest
+
+#if( $interfaces.contains("AWSDYNAMODB"))
+${serviceName.toLowerCase()}:
+  awsdynamodb:
+    poll:
+      period: 1500
+#end
+
+logging:
+  level:
+    root: DEBUG
+    org.camelbee: DEBUG
+    ${package}: DEBUG
+    org.apache.camel: DEBUG
+    org.springframework: DEBUG
+    # Embedded server internals are extremely verbose at DEBUG (esp. the MCP SSE endpoint);
+    # keep them at WARN so test output stays readable.
+    org.eclipse.jetty: WARN
+
+---
+# ============================================
+# PRODUCTION PROFILE
+# ============================================
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+logging:
+  level:
+    root: WARN
+    org.camelbee: WARN
+    ${package}: WARN

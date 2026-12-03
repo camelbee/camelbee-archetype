@@ -1,0 +1,168 @@
+#set( $symbol_dollar = '$' )
+# CI pipeline for ${artifactId} (CamelBee / #if($framework == "QUARKUS")Quarkus#{else}Spring Boot#end).
+# Stages mirror the profiles the camelbee parent pom already provides. The Maven
+# repository is cached per branch under ${symbol_dollar}CI_PROJECT_DIR/.m2 so each stage re-resolves
+# from cache instead of passing a target/ artifact between jobs.
+# ---------------------------------------------------------------------------
+# IMPORTANT — Docker requirement for the last two stages
+# ---------------------------------------------------------------------------
+# `integration-test` and `black-box-test` use TestContainers with a compose file
+# (DockerComposeContainer). That needs a Docker daemon that shares a filesystem
+# with the job, because the compose file bind-mounts init scripts from the repo.
+# Supported runner setups, in order of reliability:
+#   1. A runner using the *shell* executor, or the docker executor with
+#      `/var/run/docker.sock` bind-mounted (socket binding). Paths line up, so
+#      compose bind mounts resolve. This is the recommended setup.
+#   2. A *privileged* runner with docker:dind. Uncomment the `services` and dind
+#      variables in `.docker-job` below. Note that compose bind mounts resolve on
+#      the dind daemon, not in your job workspace, so some backends may fail.
+# Because neither can be assumed on shared GitLab runners, both stages are
+# `when: manual` by default. Once your runner is set up, delete the `when: manual`
+# lines to make them part of every pipeline.
+# ---------------------------------------------------------------------------
+
+image: eclipse-temurin:21-jdk
+
+stages:
+  - build
+  - test
+  - quality
+  - integration-test
+  - black-box-test
+#if($framework == "QUARKUS")
+  - native
+#end
+
+variables:
+  MAVEN_ARGS: "-B -ntp"
+  MAVEN_OPTS: "-Xmx2g -Dmaven.repo.local=${symbol_dollar}CI_PROJECT_DIR/.m2/repository"
+  GIT_DEPTH: "0"
+
+cache:
+  key: "maven-${symbol_dollar}{CI_COMMIT_REF_SLUG}"
+  paths:
+    - .m2/repository
+
+before_script:
+  - chmod +x ./mvnw
+
+build:
+  stage: build
+  timeout: 25m
+  script:
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS clean package -DskipTests
+
+unit-test:
+  stage: test
+  timeout: 25m
+  script:
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS test
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS jacoco:report
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - target/site/jacoco/
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+
+quality:
+  stage: quality
+  timeout: 30m
+  script:
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS verify -Pquality -DskipTests
+    # Runs only when a SONAR_TOKEN CI/CD variable is defined; skipped otherwise.
+    - |
+      if [ -n "${symbol_dollar}{SONAR_TOKEN:-}" ]; then
+        ./mvnw ${symbol_dollar}MAVEN_ARGS verify sonar:sonar -Pquality -DskipTests
+      else
+        echo "SONAR_TOKEN not set — skipping SonarQube analysis."
+      fi
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - target/checkstyle-result.xml
+      - target/pmd.xml
+      - target/cpd.xml
+      - target/spotbugsXml.xml
+
+# Shared configuration for the two Docker-dependent stages. See the runner note
+# at the top of this file before removing `when: manual`.
+.docker-job:
+  when: manual
+  allow_failure: true
+  variables:
+    # Uncomment the three lines below when using a privileged docker:dind runner.
+    # DOCKER_HOST: "tcp://docker:2375"
+    # DOCKER_TLS_CERTDIR: ""
+    # TESTCONTAINERS_HOST_OVERRIDE: "docker"
+    TESTCONTAINERS_RYUK_DISABLED: "true"
+  # services:
+  #   - name: docker:27-dind
+  #     alias: docker
+  after_script:
+    # Container logs are the fastest way to diagnose a failed TestContainers run.
+    - docker ps -a || true
+    - for c in ${symbol_dollar}(docker ps -aq); do echo "----- ${symbol_dollar}c -----"; docker logs --tail 200 "${symbol_dollar}c" 2>&1 || true; done
+
+integration-test:
+  extends: .docker-job
+  stage: integration-test
+  timeout: 60m
+  script:
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS jacoco:prepare-agent failsafe:integration-test failsafe:verify
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit:
+        - target/failsafe-reports/TEST-*.xml
+
+black-box-test:
+  extends: .docker-job
+  stage: black-box-test
+  timeout: 60m
+  script:
+    # The black-box Docker image is built from target/, so the jar must exist first.
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS package -DskipTests
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS verify -Pblack-box-test
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit:
+        - target/failsafe-reports/TEST-*.xml
+#if($framework == "QUARKUS")
+
+# Native compilation is slow (15-30 min), so both native jobs stay manual. Pick one:
+# `native-build` just compiles; `native-black-box-test` compiles and then runs the
+# black-box suite against the native image. The second job repeats the compile on
+# purpose — GitLab gives each job a fresh workspace, and Dockerfile.native copies
+# `target/*-runner`, so the executable and the test run have to share one.
+native-build:
+  extends: .docker-job
+  stage: native
+  timeout: 90m
+  script:
+    # container-build runs the Mandrel builder in a container, so this job needs Docker
+    # too — hence extending .docker-job rather than running on a plain runner.
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS package -Dnative -DskipTests -Dquarkus.native.container-build=true
+
+native-black-box-test:
+  extends: .docker-job
+  stage: native
+  timeout: 120m
+  script:
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS package -Dnative -DskipTests -Dquarkus.native.container-build=true
+    # -Dbbtest.native=true makes TestContainerConfiguration use
+    # compose-blackbox-native.yml, which builds the app image from Dockerfile.native.
+    - ./mvnw ${symbol_dollar}MAVEN_ARGS verify -Pblack-box-test -Dbbtest.native=true
+  artifacts:
+    when: always
+    expire_in: 1 week
+    reports:
+      junit:
+        - target/failsafe-reports/TEST-*.xml
+#end

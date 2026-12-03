@@ -1,0 +1,167 @@
+#set( $symbol_dollar = '$' )
+// CI pipeline for ${artifactId} (CamelBee / #if($framework == "QUARKUS")Quarkus#{else}Spring Boot#end).
+//
+// Agent requirements:
+//   - JDK 21 on the PATH (or uncomment the `tools` block below and configure a
+//     JDK installation named "jdk21" under Manage Jenkins > Tools)
+//   - A running Docker daemon the Jenkins user can reach — the Integration Tests
+//     and Black-Box Tests stages use TestContainers
+//
+// Plugin requirements are deliberately minimal: only the JUnit plugin is used
+// beyond Pipeline core, so this runs on a stock Jenkins.
+//
+// Unlike the GitHub/GitLab/Azure pipelines, the stages here run sequentially in a
+// single workspace, so target/ is reused and nothing is recompiled between stages.
+
+pipeline {
+
+    agent any
+
+    // tools {
+    //     jdk 'jdk21'
+    // }
+
+    options {
+        timeout(time: 2, unit: 'HOURS')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+#if($framework == "QUARKUS")
+
+    parameters {
+        choice(
+            name: 'NATIVE_MODE',
+            choices: ['skip', 'build-only', 'build-and-black-box'],
+            description: 'Quarkus native image: skip it, just compile it (slow — 15-30 minutes), or compile it and run the black-box suite against the native image.'
+        )
+    }
+#end
+
+    environment {
+        MAVEN_ARGS = '-B -ntp'
+        MAVEN_OPTS = '-Xmx2g'
+    }
+
+    stages {
+
+        stage('Build') {
+            steps {
+                sh 'chmod +x ./mvnw'
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS clean package -DskipTests'
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS test'
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS jacoco:report'
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/TEST-*.xml'
+                    archiveArtifacts artifacts: 'target/site/jacoco/**', allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Quality') {
+            steps {
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS verify -Pquality -DskipTests'
+            }
+            post {
+                always {
+                    archiveArtifacts(
+                        artifacts: 'target/checkstyle-result.xml,target/pmd.xml,target/cpd.xml,target/spotbugsXml.xml',
+                        allowEmptyArchive: true
+                    )
+                }
+            }
+        }
+
+        // Runs only when a SONAR_TOKEN environment variable is available — bind it
+        // with `withCredentials` or set it globally under Manage Jenkins > System.
+        stage('SonarQube') {
+            when {
+                expression { return env.SONAR_TOKEN?.trim() }
+            }
+            steps {
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS verify sonar:sonar -Pquality -DskipTests'
+            }
+        }
+
+        stage('Integration Tests') {
+            steps {
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS jacoco:prepare-agent failsafe:integration-test failsafe:verify'
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'target/failsafe-reports/TEST-*.xml'
+                }
+                failure {
+                    dumpContainerLogs()
+                }
+            }
+        }
+
+        stage('Black-Box Tests') {
+            steps {
+                // The black-box Docker image is built from target/, so the jar must exist first.
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS package -DskipTests'
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS verify -Pblack-box-test'
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'target/failsafe-reports/TEST-*.xml'
+                }
+                failure {
+                    dumpContainerLogs()
+                }
+            }
+        }
+#if($framework == "QUARKUS")
+
+        stage('Native Image') {
+            when {
+                expression { return params.NATIVE_MODE != 'skip' }
+            }
+            steps {
+                // container-build uses the Mandrel builder image, so the agent needs
+                // Docker but not a local GraalVM installation.
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS package -Dnative -DskipTests -Dquarkus.native.container-build=true'
+            }
+        }
+
+        stage('Native Black-Box Tests') {
+            when {
+                expression { return params.NATIVE_MODE == 'build-and-black-box' }
+            }
+            steps {
+                // -Dbbtest.native=true makes TestContainerConfiguration use
+                // compose-blackbox-native.yml, which builds the app image from
+                // Dockerfile.native — so this must run in the same workspace as the
+                // Native Image stage, which copies target/*-runner.
+                sh './mvnw ${symbol_dollar}MAVEN_ARGS verify -Pblack-box-test -Dbbtest.native=true'
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'target/failsafe-reports/TEST-*.xml'
+                }
+                failure {
+                    dumpContainerLogs()
+                }
+            }
+        }
+#end
+    }
+}
+
+// Container logs are the fastest way to diagnose a failed TestContainers run.
+void dumpContainerLogs() {
+    sh '''
+        docker ps -a || true
+        for c in ${symbol_dollar}(docker ps -aq); do
+          echo "----- ${symbol_dollar}c -----"
+          docker logs --tail 200 "${symbol_dollar}c" 2>&1 || true
+        done
+    '''
+}

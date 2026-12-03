@@ -1,0 +1,26 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/purchase-service-soap",
+    "headers": {
+      "Content-Type": {
+        "contains": "text/xml"
+      },
+      "SOAPAction": {
+        "contains": "CreatePurchase"
+      },
+      "transactionId": {
+        "contains": "0ac73dc6-12bd-44b5-9d62-1f5f1946e97a"
+      }
+    }
+  },
+  "response": {
+    "status": 500,
+    "headers": {
+      "Content-Type": "text/xml; charset=utf-8",
+      "Content-Encoding": "identity"
+    },
+    "bodyFileName": "soap/createpurchase/createpurchase-error-response.xml"
+  }
+}

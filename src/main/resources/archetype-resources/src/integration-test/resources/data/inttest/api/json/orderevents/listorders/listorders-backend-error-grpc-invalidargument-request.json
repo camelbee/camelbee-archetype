@@ -1,0 +1,9 @@
+{
+  "eventType" : "LISTORDERS",
+  "transactionId" : "83aff9c1-f1a5-4cc9-8463-6753e154489f",
+  "requestId" : "6ac0ee6b-b15b-4eed-88e5-80c24bcc35a1",
+  "timestamp" : "2026-01-28T20:32:09.739863+01:00",
+  "salesChannel" : "ONLINE",
+  "page" : 1,
+  "pageSize" : 5
+}

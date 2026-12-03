@@ -1,0 +1,10 @@
+{
+  "eventType" : "GETORDER",
+  "transactionId" : "84018094-8e74-483b-9a52-f0bd576161a2",
+  "requestId" : "5111d5c2-19f4-4f38-9fd8-f06ae1ed874d",
+  "timestamp" : "2026-01-28T20:32:09.726538+01:00",
+  "salesChannel" : "ONLINE",
+  "page" : 1,
+  "pageSize" : 20,
+  "id" : "1"
+}

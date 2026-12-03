@@ -1,0 +1,1302 @@
+#parse("/__backend_details_operations.vm")
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+#set($backend = "REST")
+#set($backendDetails = "#getBackendDetails($backend)")
+#set($backendOperations = "#getBackendOperations($backend)")
+openapi: 3.0.1
+info:
+  title: Purchase Service API
+  description: API for managing purchases and their items
+  version: 1.0.0
+paths:
+#if($backendOperations.contains("LSO") || $backendOperations.contains("CRO"))
+  /camelbee-service/purchases:
+#if($backendOperations.contains("LSO"))
+    get:
+      summary: List all purchases
+      operationId: listPurchases
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: salesChannel
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: A list of purchases
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+            currentPage:
+              description: The current page number
+              schema:
+                type: integer
+            totalPages:
+              description: The total number of pages available
+              schema:
+                type: integer
+            totalPurchases:
+              description: The total number of items
+              schema:
+                type: integer
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Purchases'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Purchases'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Purchases'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($backendOperations.contains("CRO"))
+    post:
+      summary: Create an purchase
+      operationId: createPurchase
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Purchase to add
+        required: true
+        content:
+#if($backendDetails.contains("JSON"))
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("XML"))
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("PROTO"))
+          application/x-protobuf:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("AVRO"))
+          avro/binary:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+      responses:
+        '201':
+          description: Purchase created
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#end
+#if($backendOperations.contains("GEO") || $backendOperations.contains("DEO") || $backendOperations.contains("REO") || $backendOperations.contains("UPO"))
+  /camelbee-service/purchases/{id}:
+#if($backendOperations.contains("GEO"))
+    get:
+      summary: Get an purchase by ID
+      operationId: getPurchase
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: salesChannel
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: An purchase
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '404':
+          description: Purchase not found
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($backendOperations.contains("REO"))
+    put:
+      summary: Replace an purchase by ID
+      operationId: replacePurchase
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Purchase to update
+        required: true
+        content:
+#if($backendDetails.contains("JSON"))
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("XML"))
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("PROTO"))
+          application/x-protobuf:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("AVRO"))
+          avro/binary:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+      responses:
+        '200':
+          description: Purchase updated
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '404':
+          description: Purchase not found
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($backendOperations.contains("UPO"))
+    patch:
+      summary: Update an purchase by ID
+      operationId: updatePurchase
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        description: Purchase to update
+        required: true
+        content:
+#if($backendDetails.contains("JSON"))
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("XML"))
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("PROTO"))
+          application/x-protobuf:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("AVRO"))
+          avro/binary:
+            schema:
+              $ref: '#/components/schemas/Purchase'
+#end
+      responses:
+        '200':
+          description: Purchase updated
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Purchase'
+#end
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '404':
+          description: Purchase not found
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#if($backendOperations.contains("DEO"))
+    delete:
+      summary: Delete an purchase by ID
+      operationId: deletePurchase
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: salesChannel
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Purchase deleted
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '404':
+          description: Purchase not found
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+#if($backendDetails.contains("JSON"))
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("XML"))
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("PROTO"))
+            application/x-protobuf:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendDetails.contains("AVRO"))
+            avro/binary:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#end
+#end
+#if($backendOperations.contains("SPT"))
+  /camelbee-service/plaintext:
+    post:
+      summary: Sends plain text to the backends
+      operationId: sendPlainText
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+            example: "Hello, this is a plain text message"
+      responses:
+        '200':
+          description: Successfully received plain text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Text received successfully"
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendOperations.contains("SBD"))
+  /camelbee-service/binary:
+    post:
+      summary: Sends binary data to the backends
+      operationId: sendBinaryData
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Successfully received plain text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Binary data received successfully"
+                  size:
+                    type: integer
+                    example: 1024
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+#if($backendOperations.contains("SMD"))
+  /camelbee-service/multipart:
+    post:
+      summary: Sends multipart form data (files) to the backends
+      operationId: sendMultipartFormData
+      parameters:
+        - name: transactionId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: requestId
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: The file to upload
+                metadata:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      example: "example.txt"
+                    description:
+                      type: string
+                      example: "A sample file"
+      responses:
+        '200':
+          description: Successfully received plain text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "File uploaded successfully"
+                  filename:
+                    type: string
+                    example: "example.txt"
+                  size:
+                    type: integer
+                    example: 1024
+        '400':
+          description: Bad Request
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal Server Error
+          headers:
+            transactionId:
+              description: Transaction ID
+              schema:
+                type: string
+                format: uuid
+            requestId:
+              description: Request ID
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+#end
+components:
+  schemas:
+    Purchase:
+      type: object
+      required:
+        - salesChannel
+        - items
+      properties:
+        id:
+          type: string
+        salesChannel:
+          type: string
+        status:
+          type: string
+          enum:
+            - Pending
+            - Confirmed
+            - Processing
+            - Shipped
+            - Delivered
+            - Completed
+            - Canceled
+            - Returned
+            - Failed
+            - On Hold
+          description: The status of an purchase
+        purchaseDate:
+          type: string
+          description: Date format is ISO-8601 format (yyyy-MM-dd)
+          format: date
+        lastUpdateTimestamp:
+          type: string
+          description: Timestamp in ISO-8601 format (yyyy-MM-ddTHH:mm:ssZ)
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseItem'
+
+    PurchaseItem:
+      type: object
+      required:
+        - productName
+      properties:
+        id:
+          type: string
+        productId:
+          type: string
+        productName:
+          type: string
+        quantity:
+          type: integer
+        price:
+          type: number
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+
+    Purchases:
+      type: object
+      description: A wrapper for a list of purchases
+      properties:
+        purchase:
+          type: array
+          items:
+            $ref: '#/components/schemas/Purchase'

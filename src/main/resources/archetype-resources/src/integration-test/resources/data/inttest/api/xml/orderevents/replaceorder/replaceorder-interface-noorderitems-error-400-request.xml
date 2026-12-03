@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OrderEvent>
+    <eventType>REPLACEORDER</eventType>
+    <transactionId>d8836f3c-0507-4f2f-9e82-a7970c904eda</transactionId>
+    <requestId>ab11b08a-3f47-47ed-9383-1cd99abb0d62</requestId>
+    <timestamp>2026-03-16T08:57:43.030483</timestamp>
+    <salesChannel>ONLINE</salesChannel>
+    <id>9</id>
+    <order>
+        <id>9</id>
+        <salesChannel>ONLINE</salesChannel>
+        <status>Pending</status>
+    </order>
+</OrderEvent>

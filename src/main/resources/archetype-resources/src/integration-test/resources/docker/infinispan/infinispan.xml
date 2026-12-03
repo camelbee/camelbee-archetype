@@ -1,0 +1,43 @@
+#set( $symbol_pound = '#' )
+#set( $symbol_dollar = '$' )
+#set( $symbol_escape = '\' )
+<?xml version="1.0" encoding="UTF-8"?>
+<infinispan xmlns="urn:infinispan:config:15.0"
+            xmlns:server="urn:infinispan:server:15.0">
+
+    <cache-container name="default" statistics="true">
+        <local-cache name="${serviceName.toLowerCase()}-purchases" statistics="true">
+            <encoding media-type="application/x-protostream"/>
+        </local-cache>
+    </cache-container>
+
+    <server xmlns="urn:infinispan:server:15.0">
+        <interfaces>
+            <interface name="public">
+                <inet-address value="0.0.0.0"/>
+            </interface>
+        </interfaces>
+
+        <socket-bindings default-interface="public" port-offset="0">
+            <socket-binding name="default" port="11222"/>
+        </socket-bindings>
+
+        <security>
+            <security-realms>
+                <security-realm name="default">
+                    <properties-realm groups-attribute="Roles">
+                        <user-properties path="users.properties"/>
+                        <group-properties path="groups.properties"/>
+                    </properties-realm>
+                </security-realm>
+            </security-realms>
+        </security>
+
+        <endpoints>
+            <endpoint socket-binding="default" security-realm="default">
+                <hotrod-connector name="hotrod"/>
+                <rest-connector name="rest"/>
+            </endpoint>
+        </endpoints>
+    </server>
+</infinispan>

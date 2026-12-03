@@ -1,0 +1,14 @@
+{
+  "priority": 4,
+  "request" : {
+    "urlPath" : "/${package}.purchase.grpc.PurchaseService/DeletePurchase",
+    "method" : "POST"
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {},
+    "headers": {
+      "grpc-status-name": "OK"
+    }
+  }
+}

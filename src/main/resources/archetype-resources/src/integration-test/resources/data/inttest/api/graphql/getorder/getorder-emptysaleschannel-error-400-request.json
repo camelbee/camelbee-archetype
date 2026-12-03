@@ -1,0 +1,7 @@
+{
+  "variables" : {
+    "id" : "1",
+    "salesChannel" : ""
+  },
+  "query" : "query GetOrder($id: String!, $salesChannel: String!) {\n  order(id: $id, salesChannel: $salesChannel) {\n    id\n    salesChannel\n    status\n    orderDate\n    lastUpdateTimestamp\n    items {\n      id\n      productId\n      productName\n      quantity\n      price\n    }\n  }\n}"
+}

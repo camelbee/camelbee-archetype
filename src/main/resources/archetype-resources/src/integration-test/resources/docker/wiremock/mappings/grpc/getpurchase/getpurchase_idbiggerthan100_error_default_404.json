@@ -1,0 +1,20 @@
+{
+  "priority": 4,
+  "request" : {
+    "urlPath" : "/${package}.purchase.grpc.PurchaseService/GetPurchase",
+    "method" : "POST",
+    "bodyPatterns": [{
+      "equalToJson": "{\"salesChannel\": \"ONLINE\", \"id\": \"111\"}",
+      "ignoreExtraElements": true
+    }]
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {},
+    "headers": {
+      "grpc-status": "5",
+      "grpc-status-name": "NOT_FOUND",
+      "grpc-message": "Purchase Api getpurchase error message!"
+    }
+  }
+}

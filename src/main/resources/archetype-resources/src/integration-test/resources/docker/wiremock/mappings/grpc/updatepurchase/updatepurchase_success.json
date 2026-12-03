@@ -1,0 +1,14 @@
+{
+  "priority": 4,
+  "request" : {
+    "urlPath" : "/${package}.purchase.grpc.PurchaseService/UpdatePurchase",
+    "method" : "POST"
+  },
+  "response": {
+    "status": 200,
+    "bodyFileName": "grpc/updatepurchase/updatepurchase-success-response.pb.json",
+    "headers": {
+      "grpc-status-name": "OK"
+    }
+  }
+}

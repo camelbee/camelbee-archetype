@@ -1,0 +1,2 @@
+eventType,status,error,testScenarioFile,base64EncodedData
+deleteorder,,,"deleteorder-backend-error-grpc-notfound-request.avro.json","avro","55f47844-7038-4d22-8bd0-d270c1c0241f","eyJpZCI6eyJzdHJpbmciOiI2In0sInNhbGVzQ2hhbm5lbCI6eyJzdHJpbmciOiJPTkxJTkUifSwic3RhdHVzIjpudWxsLCJvcmRlckRhdGUiOm51bGwsImxhc3RVcGRhdGVUaW1lc3RhbXAiOm51bGwsIml0ZW1zIjpudWxsfQ=="

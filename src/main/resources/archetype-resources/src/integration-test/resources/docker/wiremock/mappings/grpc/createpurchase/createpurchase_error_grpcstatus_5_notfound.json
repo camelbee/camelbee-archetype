@@ -1,0 +1,20 @@
+{
+  "priority": 2,
+  "request" : {
+    "urlPath" : "/${package}.purchase.grpc.PurchaseService/CreatePurchase",
+    "method" : "POST",
+    "bodyPatterns": [{
+      "equalToJson": "{ \"transactionId\": \"55f47844-7038-4d22-8bd0-d270c1c0241f\" }",
+      "ignoreExtraElements": true
+    }]
+  },
+  "response": {
+    "status": 200,
+    "jsonBody": {},
+    "headers": {
+      "grpc-status": "5",
+      "grpc-status-name": "NOT_FOUND",
+      "grpc-message": "Purchase Api createpurchase error message!"
+    }
+  }
+}
