@@ -20,6 +20,8 @@ camelbee:
   tracer-max-idle-time: ${symbol_dollar}{CAMELBEE_TRACER_MAX_IDLE_TIME:60000}
   # maximum collected trace messages
   tracer-max-messages-count: ${symbol_dollar}{CAMELBEE_TRACER_MAX_MESSAGES_COUNT:10000}
+  # maximum characters kept of each traced or logged body, cut after masking; messages in the routes are not affected (0 keeps full bodies)
+  tracer-max-body-length: ${symbol_dollar}{CAMELBEE_TRACER_MAX_BODY_LENGTH:100000}
   # when enabled it logs incoming and outgoing messages at external endpoint boundaries (interfaces and backends) with MDC correlation context — internal direct: routes are skipped; disable if you prefer your own logging
   logging-enabled: ${symbol_dollar}{CAMELBEE_LOGGING_ENABLED:true}
   # ═══════════════════════════════════════════════════════════════════
