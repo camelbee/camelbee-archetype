@@ -1350,6 +1350,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
 ```
 
 Intercepts messages at every route step for the CamelBee UI topology view.

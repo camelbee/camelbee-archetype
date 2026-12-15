@@ -674,6 +674,9 @@ camelbee:
   
   # Maximum number of traced messages to cache
   tracer-max-messages-count: 10000
+
+  # Maximum characters kept of each traced or logged body, cut after masking (0 keeps it whole)
+  tracer-max-body-length: 100000
   
   # Logs messages exchanged between endpoints
   logging-enabled: true
@@ -4252,6 +4255,7 @@ camelbee:
   tracer-enabled: true          # Message tracing
   tracer-max-idle-time: 60000   # Idle timeout (ms)
   tracer-max-messages-count: 10000  # Message buffer size
+  tracer-max-body-length: 100000  # Characters kept of each traced body (0 = all)
   auth-enabled: true            # UI + REST API require a login
   username: camelbee            # Login name (not a secret)
   # password:                     Intentionally unset — generated per start and logged

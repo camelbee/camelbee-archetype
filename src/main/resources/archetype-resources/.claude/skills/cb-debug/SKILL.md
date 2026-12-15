@@ -178,6 +178,7 @@ camelbee:
   tracer-enabled: true          ${symbol_pound} Message tracing
   tracer-max-idle-time: 60000   ${symbol_pound} Idle timeout (ms)
   tracer-max-messages-count: 10000  ${symbol_pound} Message buffer size
+  tracer-max-body-length: 100000  ${symbol_pound} Characters kept of each traced or logged body (0 = all)
   auth-enabled: true            ${symbol_pound} UI + REST API require a login
   username: camelbee            ${symbol_pound} Login name (not a secret)
   ${symbol_pound} password:                    Intentionally unset — generated per start and logged

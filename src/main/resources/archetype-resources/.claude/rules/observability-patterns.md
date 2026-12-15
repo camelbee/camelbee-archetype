@@ -31,6 +31,7 @@ camelbee:
   logging-enabled: true         # structured log on every route step
   tracer-max-idle-time: 60000   # auto-disable after N ms of inactivity (default 60s)
   tracer-max-messages-count: 10000  # ring buffer size per route
+  tracer-max-body-length: 100000  # Characters kept of each traced or logged body (0 = all)
 ```
 
 ${symbol_pound}${symbol_pound}${symbol_pound} Env var overrides
