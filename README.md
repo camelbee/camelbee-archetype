@@ -164,7 +164,8 @@ Values for `interfaces`, with what you can put in `interfacesDetails` and `inter
 | `MCP` | `MCP`; add `OAUTH_K` for Keycloak | All |
 | `GRPC` | `GRPC` | All |
 | `WEBSOCKET` | One of `JSON`, `XML`, `PROTO`, `AVRO` | All |
-| `KAFKA`, `JMS`, `AMQP`, `MQTT`, `RABBITMQ` | `JSON`, `XML`, `PROTO`, `AVRO` | All except `LSO`, `GEO` |
+| `KAFKA` | `JSON`, `XML`, `PROTO`, `AVRO`; add `SCHEMAREGISTRY` to `AVRO` for a [schema registry](#kafka-schema-registry) | All except `LSO`, `GEO` |
+| `JMS`, `AMQP`, `MQTT`, `RABBITMQ` | `JSON`, `XML`, `PROTO`, `AVRO` | All except `LSO`, `GEO` |
 | `AWSSQS` | `JSON`, `XML` | All except `LSO`, `GEO` |
 | `FILE`, `FTP`, `SFTP`, `AWSS3` | `JSON`, `XML`, `PROTO`, `AVRO`, `CSVJ`, `CSVX`, `CSVP`, `CSVA` | All except `LSO`, `GEO` |
 | `SQL`, `JPA` | A [database vendor](#database-vendors) plus `JSON`, `XML`, `PROTO`, `AVRO` | All except `LSO`, `GEO` |
@@ -184,7 +185,8 @@ Values for `backends`, with what you can put in `backendsDetails` and `backendsO
 | `MOCK` | `MOCK` | All |
 | `SQL`, `JPA` | A [database vendor](#database-vendors) | All |
 | `CASSANDRA`, `MONGODB`, `AWSDYNAMODB` | `JSON`, `XML`, `PROTO`, `AVRO` | All |
-| `KAFKA`, `JMS`, `AMQP`, `MQTT`, `RABBITMQ` | `JSON`, `XML`, `PROTO`, `AVRO` | All except `LSO`, `GEO` |
+| `KAFKA` | `JSON`, `XML`, `PROTO`, `AVRO`; add `SCHEMAREGISTRY` to `AVRO` for a [schema registry](#kafka-schema-registry) | All except `LSO`, `GEO` |
+| `JMS`, `AMQP`, `MQTT`, `RABBITMQ` | `JSON`, `XML`, `PROTO`, `AVRO` | All except `LSO`, `GEO` |
 | `AWSSQS`, `AWSSNS` | `JSON`, `XML` | All except `LSO`, `GEO` |
 | `AWSS3` | `JSON`, `XML`, `PROTO`, `AVRO` | All except `LSO`, `GEO` |
 | `FILE`, `FTP`, `SFTP` | `JSON`, `XML`, `PROTO`, `AVRO` | `CRO`, `REO`, `UPO`, `DEO` |
@@ -197,6 +199,10 @@ Select `LANGCHAIN4JAGENT` together with `LANGCHAIN4JEMBEDDING` and the agent use
 ### Database Vendors
 
 `POSTGRESQL`, `MYSQL`, `MARIADB`, `ORACLE`, `MSSQL`, `DB2`
+
+### Kafka Schema Registry
+
+Add `SCHEMAREGISTRY` to the details of a `KAFKA` interface or backend, for example `AVRO-SCHEMAREGISTRY`, to exchange Avro messages through [Apicurio Registry](https://www.apicur.io/registry/). It works only with `AVRO`. The registry is included in the generated Docker Compose files; set `KAFKA_SCHEMA_REGISTRY_URL` to use your own.
 
 ---
 
