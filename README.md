@@ -70,7 +70,7 @@ mvn install
 mvn archetype:generate \
   -DarchetypeGroupId=io.camelbee \
   -DarchetypeArtifactId=camelbee-archetype \
-  -DarchetypeVersion=4.2.1 \
+  -DarchetypeVersion=4.2.2 \
   -DgroupId=com.mycompany \
   -DartifactId=my-service \
   -Dversion=1.0-SNAPSHOT \
@@ -90,7 +90,7 @@ mvn archetype:generate \
 mvn archetype:generate \
   -DarchetypeGroupId=io.camelbee \
   -DarchetypeArtifactId=camelbee-archetype \
-  -DarchetypeVersion=4.2.1 \
+  -DarchetypeVersion=4.2.2 \
   -DgroupId=com.mycompany \
   -DartifactId=my-service \
   -Dversion=1.0-SNAPSHOT \

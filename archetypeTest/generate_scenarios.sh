@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Define the base Maven command
-BASE_CMD="mvn archetype:generate -B -DarchetypeGroupId=io.camelbee -DarchetypeArtifactId=camelbee-archetype -DarchetypeVersion=4.2.1"
+BASE_CMD="mvn archetype:generate -B -DarchetypeGroupId=io.camelbee -DarchetypeArtifactId=camelbee-archetype -DarchetypeVersion=4.2.2"
 
 # Define common parameters
 GROUP_ID="my.company"

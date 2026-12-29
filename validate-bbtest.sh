@@ -157,7 +157,7 @@ validate_framework() {
   mvn archetype:generate -B \
     -DarchetypeGroupId=io.camelbee \
     -DarchetypeArtifactId=camelbee-archetype \
-    -DarchetypeVersion=4.2.1 \
+    -DarchetypeVersion=4.2.2 \
     -DgroupId=com.example \
     -DartifactId="$project_name" \
     -Dversion=1.0-SNAPSHOT \
