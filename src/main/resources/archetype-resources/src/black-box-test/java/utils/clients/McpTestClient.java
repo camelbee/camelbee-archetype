@@ -18,6 +18,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+#if( $interfaceMcpDetails.contains("OAUTH"))
+import java.util.function.Supplier;
+#end
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,6 +35,23 @@ public class McpTestClient {
   private static final ObjectMapper objectMapper = new ObjectMapper();
 
   private McpSyncClient client;
+#if( $interfaceMcpDetails.contains("OAUTH"))
+  private final Supplier<String> accessToken;
+
+  /**
+   * A client that logs in with a valid token.
+   */
+  public McpTestClient() {
+    this.accessToken = this::obtainAccessToken;
+  }
+
+  /**
+   * A client with the given token, or without a login when it is null.
+   */
+  public McpTestClient(String accessToken) {
+    this.accessToken = () -> accessToken;
+  }
+#end
 
   /**
    * Initializes the MCP client connection.
@@ -40,9 +60,12 @@ public class McpTestClient {
     try {
       var transportBuilder = HttpClientStreamableHttpTransport.builder(MCP_URL);
 #if( $interfaceMcpDetails.contains("OAUTH"))
-      transportBuilder.httpRequestCustomizer((reqBuilder, method, uri, body, context) ->
-          reqBuilder.header("Authorization", "Bearer " + obtainAccessToken())
-      );
+      transportBuilder.httpRequestCustomizer((reqBuilder, method, uri, body, context) -> {
+        String token = accessToken.get();
+        if (token != null) {
+          reqBuilder.header("Authorization", "Bearer " + token);
+        }
+      });
 #end
       client = io.modelcontextprotocol.client.McpClient.sync(transportBuilder.build()).build();
       client.initialize();

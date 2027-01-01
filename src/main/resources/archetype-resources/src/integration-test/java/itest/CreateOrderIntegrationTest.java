@@ -49,6 +49,10 @@ import jakarta.inject.Inject;
 import java.util.List;
 import org.apache.camel.FluentProducerTemplate;
 import org.apache.camel.builder.AdviceWith;
+#if( $interfacesDetails.contains("OAUTH"))
+import java.util.concurrent.TimeUnit;
+import org.apache.camel.builder.NotifyBuilder;
+#end
 import org.apache.camel.EndpointInject;
 import org.apache.camel.Exchange;
 import org.apache.camel.component.mock.MockEndpoint;
@@ -2601,4 +2605,28 @@ public class CreateOrderIntegrationTest extends IntegrationTest {
 #end
 
 
+#if( $interfacesDetails.contains("OAUTH"))
+  /**
+   * A token that has every role, but with the signature of another token.
+   */
+  protected String tokenWithWrongSignature() {
+    String token = obtainAccessToken(CLIENT_ID, CLIENT_SECRET);
+    String otherToken = obtainAccessToken(CLIENT_ID_WITHOUT_ROLES, CLIENT_SECRET);
+    return token.substring(0, token.lastIndexOf('.')) + otherToken.substring(otherToken.lastIndexOf('.'));
+  }
+
+  /**
+   * Notices from now on whether an order reaches the central route, where orders are created.
+   */
+  protected NotifyBuilder watchCreatedOrders() {
+    return new NotifyBuilder(camelContext).wereSentTo("direct:centralCreateOrder").whenDone(1).create();
+  }
+
+  /**
+   * Checks that no order reached the central route, also not shortly after the answer.
+   */
+  protected void assertNoOrderCreated(NotifyBuilder createdOrders) {
+    assertThat(createdOrders.matches(1, TimeUnit.SECONDS)).isFalse();
+  }
+#end
 }

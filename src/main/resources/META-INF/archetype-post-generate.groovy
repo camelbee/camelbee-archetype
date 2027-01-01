@@ -270,6 +270,11 @@ for (tech in techList) {
               }
             }
 
+            // The login test has its own rule, below
+            if (file.name.endsWith("InterfaceLoginIntegrationTest.java")) {
+              containsOperation = true
+            }
+
             // If the file doesn't contain any enabled operation, delete it
             if (!containsOperation) {
 
@@ -796,6 +801,17 @@ if(!interfacesTechDetails.contains("OAUTH") && !backendsTechDetails.contains("OA
 def webSocketIndex = interfacesList.findIndexOf { it == "WEBSOCKET" }
 if (webSocketIndex < 0 || !interfacesDetailsList[webSocketIndex].contains("OAUTH")) {
   Files.deleteIfExists(projectPath.resolve("src/black-box-test/java/" + packagePath + "/bbtest/websocket/WebSocketInterfaceLoginBlackBoxTest.java"))
+}
+
+// The login tests of the other interfaces create an order, so they also need that operation
+["REST": "rest/Rest", "GRAPHQL": "graphql/Graphql", "MCP": "mcp/Mcp", "WEBSOCKET": "websocket/WebSocket"].each { tech, file ->
+  def index = interfacesList.findIndexOf { it == tech }
+  if (index < 0 || !interfacesDetailsList[index].contains("OAUTH") || !interfacesOperationsList[index].contains("CRO")) {
+    Files.deleteIfExists(projectPath.resolve("src/integration-test/java/" + packagePath + "/itest/" + file + "InterfaceLoginIntegrationTest.java"))
+    if (tech != "WEBSOCKET") {
+      Files.deleteIfExists(projectPath.resolve("src/black-box-test/java/" + packagePath + "/bbtest/" + file + "InterfaceLoginBlackBoxTest.java"))
+    }
+  }
 }
 
 // The load tests of the WebSocket interface send a JSON order to create

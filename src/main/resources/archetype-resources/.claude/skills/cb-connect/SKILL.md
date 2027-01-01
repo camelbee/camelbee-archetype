@@ -62,6 +62,22 @@ Give the developer the address, username and password that the script printed, a
 With the argument `tutorial` or `review`, go on with that once you are connected: read the routes, the source and the design
 documents in this project, then use `start_tutorial` or `start_review`.
 
+${symbol_pound}${symbol_pound}${symbol_pound} The tutorial: how this service is tested
+
+After the service itself, add these steps. Read the tests of **this** project, and if the file exists
+`.claude/rules/test-patterns.md`, chapter "Mocking strategy per level". Take the examples from the tests, and leave out a kind
+of test that the project does not have.
+
+| Step | Explain | Show in `code` |
+|---|---|---|
+| Unit tests | The routes run without Docker. `AdviceWith` finds each backend endpoint by its id and replaces it with a mock, so the test sees what would be sent | `weaveById(...).replace()` from a `Central...RouteUnitTest` |
+| Integration tests | The routes run for real, against backends in containers. A mock is added **at the end** of each producer route: did the message come through, and with what. Test routes then read from the backend itself what really arrived. A mock at the start of the error route shows that an error was handled | `weaveAddLast()` from a `...IntegrationTest` |
+| Black-box tests | The service runs in a container of its own, so the test has no Camel context and no mocks. It calls the service like a client does, and looks in the backends with their Java libraries | A check with `DataVerifier` or `MessageVerifier`, when this project has one |
+| What is not tested | Compare the routes, the error cases and the login with the tests, and name what you found no test for. Say that you may have missed something | |
+
+Two or three sentences for each step. Give the details when they ask for them in the chat: open the test with `show_in_ui` and
+explain that one. Say what a test proves and what it does not: a unit test does not show that a backend accepts the message.
+
 Then make sure that you hear them:
 
 - **Claude Code:** you are woken up when they write, so do not call `wait_for_ui_questions`.

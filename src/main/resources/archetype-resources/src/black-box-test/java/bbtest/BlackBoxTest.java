@@ -119,6 +119,15 @@ public abstract class BlackBoxTest {
         .extract()
         .path("access_token");
   }
+
+  /**
+   * A token that has every role, but with the signature of another token.
+   */
+  protected String tokenWithWrongSignature() {
+    String token = obtainAccessToken(CLIENT_ID, CLIENT_SECRET);
+    String otherToken = obtainAccessToken(CLIENT_ID_WITHOUT_ROLES, CLIENT_SECRET);
+    return token.substring(0, token.lastIndexOf('.')) + otherToken.substring(otherToken.lastIndexOf('.'));
+  }
 #end
 
   // --- Resource reading helpers ---

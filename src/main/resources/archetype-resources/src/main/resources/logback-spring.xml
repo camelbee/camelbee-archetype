@@ -1,3 +1,4 @@
+#set( $symbol_dollar = '$' )
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
@@ -10,8 +11,9 @@
     </appender>
   </springProfile>
 
-  <!-- Logstash JSON Encoder for PROD -->
-  <springProfile name="prod">
+  <!-- Logstash JSON Encoder for every other profile, such as SIT, UAT and PROD -->
+  <springProperty name="environment" source="spring.profiles.active" defaultValue="default"/>
+  <springProfile name="!(default | dev | test | itest)">
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
       <encoder class="net.logstash.logback.encoder.LogstashEncoder">
         <!-- Custom field names to match Quarkus -->
@@ -24,6 +26,10 @@
         </fieldNames>
 
         <!-- Include MDC fields (flat format) -->
+        <includeMdcKeyName>transactionId</includeMdcKeyName>
+        <includeMdcKeyName>requestId</includeMdcKeyName>
+        <includeMdcKeyName>exchangeId</includeMdcKeyName>
+        <includeMdcKeyName>routeId</includeMdcKeyName>
         <includeMdcKeyName>tx_request_uri</includeMdcKeyName>
         <includeMdcKeyName>tx_request_body</includeMdcKeyName>
         <includeMdcKeyName>tx_request_headers</includeMdcKeyName>
@@ -36,7 +42,7 @@
         <includeCallerData>true</includeCallerData>
 
         <!-- Custom fields -->
-        <customFields>{"app":"camelbee","environment":"production"}</customFields>
+        <customFields>{"app":"camelbee","environment":"${symbol_dollar}{environment}"}</customFields>
       </encoder>
     </appender>
   </springProfile>

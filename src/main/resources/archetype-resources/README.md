@@ -3142,7 +3142,7 @@ Pattern: `%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n`
   "logger_name": "com.mycompany.routes.consumer.rest.RestConsumerRoute",
   "message": "Processing order ORD-001",
   "app": "camelbee",
-  "environment": "production",
+  "environment": "prod",
   "tx_request_uri": "/camelbee-service/orders",
   "tx_request_body": "{...}",
   "businessTransactionId": "abc-123-def"

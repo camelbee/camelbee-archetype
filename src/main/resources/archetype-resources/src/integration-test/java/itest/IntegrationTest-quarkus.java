@@ -204,8 +204,6 @@ public abstract class IntegrationTest extends CamelQuarkusTestSupport{
     authRouteDefinition.from("direct:getClientCredentialsToken")
         .setHeader(Exchange.HTTP_METHOD, constant("POST"))
         .setHeader(Exchange.CONTENT_TYPE, constant("application/x-www-form-urlencoded"))
-        .setBody(simple("grant_type=client_credentials&client_id=" + CLIENT_ID +
-            "&client_secret=" + CLIENT_SECRET))
         .to(AUTH_TOKEN_URL)
         .unmarshal().json(Map.class);
 
@@ -845,7 +843,7 @@ public abstract class IntegrationTest extends CamelQuarkusTestSupport{
     try {
       Exchange authExchange = ExchangeBuilder.anExchange(camelContext).build();
 
-      authExchange.getIn().setBody("grant_type=client_credentials&client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET);
+      authExchange.getIn().setBody("grant_type=client_credentials&client_id=" + clientId + "&client_secret=" + clientSecret);
 
       Exchange authResult = fluentProducerTemplate
           .to("direct:getClientCredentialsToken")

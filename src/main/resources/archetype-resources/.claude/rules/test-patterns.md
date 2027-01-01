@@ -465,7 +465,7 @@ public abstract class IntegrationTest {
 
 ${symbol_pound}${symbol_pound}${symbol_pound} Triggering Routes via Camel Components (CRITICAL)
 
-Integration tests run **in the same JVM as the CamelContext**, so they trigger the consumer routes through **Camel's own components** — never through plain client libraries (RestAssured, raw HTTP clients, native drivers). Each interface test declares an ad-hoc `direct:test{Tech}{Operation}` route in `@BeforeAll` whose `to(...)` endpoint is the Camel component for that protocol, and sends the request via `FluentProducerTemplate`:
+Integration tests run **in the same JVM as the CamelContext**, so they trigger the consumer routes through **Camel's own components** — never through plain client libraries (RestAssured, raw HTTP clients, native drivers). The only exception is `{Iface}InterfaceLoginIntegrationTest`: it needs full control over the token that is sent. Each interface test declares an ad-hoc `direct:test{Tech}{Operation}` route in `@BeforeAll` whose `to(...)` endpoint is the Camel component for that protocol, and sends the request via `FluentProducerTemplate`:
 
 ```java
 // @BeforeAll — declare the trigger route using the protocol's Camel component

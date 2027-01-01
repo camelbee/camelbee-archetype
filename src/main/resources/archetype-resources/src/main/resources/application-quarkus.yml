@@ -71,6 +71,13 @@ camelbee:
   code-enabled: ${symbol_dollar}{CAMELBEE_CODE_ENABLED:false}
   # lets the chat of the UI offer the microphone and reading aloud; each user still switches it on
   voice-enabled: ${symbol_dollar}{CAMELBEE_VOICE_ENABLED:true}
+  # false leaves out the screens of CamelBee; the data behind them stays
+  ui-enabled: ${symbol_dollar}{CAMELBEE_UI_ENABLED:true}
+  # Writes every step of every request to the log, to look back at a problem later. For SIT and UAT.
+  recorder:
+    enabled: ${symbol_dollar}{CAMELBEE_RECORDER_ENABLED:false}
+    # also bodies and headers, masked; think about who can read the logs
+    bodies: ${symbol_dollar}{CAMELBEE_RECORDER_BODIES:false}
 #if( $interfacesDetails.contains("OAUTH"))
   # ═══════════════════════════════════════════════════════════════════
   # OAUTH2 / JWT SECURITY CONFIGURATION
@@ -712,6 +719,9 @@ quarkus:
       # Turn the second one up to DEBUG while working on your routes.
       "org.camelbee":
         level: WARN
+      # the events of camelbee.recorder; nothing is written as long as it is off
+      "org.camelbee.recorder":
+        level: INFO
       "${package}":
         level: WARN
       "org.apache.camel.component.http":
@@ -724,7 +734,7 @@ quarkus:
     console:
       async:
         enabled: true  # Enable async logging
-        overflow: discard  # Don't block on full queue
+        overflow: block  # Wait when the queue is full: with discard, lines get lost when it is busy
       json:
         enabled: true
         key-overrides: "TIMESTAMP=@timestamp,LOGGER_NAME=logger_name"
