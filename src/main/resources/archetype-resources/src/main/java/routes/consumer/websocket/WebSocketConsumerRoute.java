@@ -10,6 +10,9 @@
 package ${package}.routes.consumer.websocket;
 
 import java.util.List;
+#if($interfaceDetails.contains("OAUTH"))
+import java.util.Map;
+#end
 import java.util.UUID;
 import org.apache.camel.Exchange;
 import org.apache.camel.LoggingLevel;
@@ -49,13 +52,17 @@ import org.apache.camel.model.dataformat.AvroLibrary;
 #end
 
 #if($framework.equals("QUARKUS") && $interfaceDetails.contains("JSON"))
-import org.apache.camel.component.jackson.JacksonDataFormat;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
+import tools.jackson.databind.ObjectMapper;
 #end
 
 import org.camelbee.config.CamelBeeRouteConfigurer;
 import ${package}.exception.GenericExceptionHandler;
 import org.camelbee.utils.UuidResolver;
+#if($interfaceDetails.contains("OAUTH"))
+import org.camelbee.security.routes.exception.InsufficientPrivilegesException;
+import org.camelbee.security.routes.utils.JwtAuthorizationUtils;
+#end
 
 #if( $framework.equals("SPRINGBOOT"))
 import org.springframework.stereotype.Component;
@@ -79,8 +86,21 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class WebSocketConsumerRoute extends RouteBuilder {
 
+#if($interfaceDetails.contains("OAUTH"))
+  /** The role that each type of event needs. */
+  private static final Map<String, String> ROLES = Map.of(
+      "listOrders", "listOrders",
+      "createOrder", "createOrder",
+      "createOrdersBatch", "createOrderBatch",
+      "getOrder", "getOrder",
+      "replaceOrder", "replaceOrder",
+      "updateOrder", "updateOrder",
+      "deleteOrder", "deleteOrder");
+
+#end
   final CamelBeeRouteConfigurer camelBeeRouteConfigurer;
   final GenericExceptionHandler genericExceptionHandler;
+  final WebSocketSessions webSocketSessions;
 
 #if($interfaceDetails.contains("JSON"))
   final JsonOrderMapper jsonOrderMapper;
@@ -108,6 +128,25 @@ public class WebSocketConsumerRoute extends RouteBuilder {
         && eventType.equalsIgnoreCase(orderEvent.getEventType().name());
   }
 
+#if($interfaceDetails.contains("OAUTH"))
+  /**
+   * Refuses an event that the logged-in client has no role for.
+   */
+  private void checkRole(Exchange exchange) {
+    // so that the client can tell which of its messages is refused
+    exchange.setProperty("transactionId", exchange.getIn().getBody(OrderEvent.class).getTransactionId());
+
+    ROLES.forEach((eventType, role) -> {
+      if (isEventType(exchange, eventType) && !JwtAuthorizationUtils.hasAllRoles(exchange, "app-service", role)) {
+        throw new InsufficientPrivilegesException("ERROR-AUTH010", "Insufficient privileges");
+      }
+    });
+    if (!JwtAuthorizationUtils.hasScope(exchange, "camelbee-scope")) {
+      throw new InsufficientPrivilegesException("ERROR-AUTH011", "Insufficient privileges");
+    }
+  }
+
+#end
   /**
    * Configure.
    *
@@ -129,20 +168,18 @@ public class WebSocketConsumerRoute extends RouteBuilder {
   // WEBSOCKET LISTENER Configuration
 
 #if( $framework.equals("SPRINGBOOT"))
-    from("vertx-websocket:0.0.0.0:{{camelbee.websocket-server.port}}/camelbee?fireWebSocketConnectionEvents=true")
+    from("vertx-websocket:0.0.0.0:{{camelbee.websocket-server.port}}/camelbee?fireWebSocketConnectionEvents=true"
+        + "&allowedOriginPattern=RAW({{camelbee.websocket-server.allowed-origin-pattern}})")
 #elseif( $framework.equals("QUARKUS"))
-    from("vertx-websocket:/camelbee?fireWebSocketConnectionEvents=true")
+    from("vertx-websocket:/camelbee?fireWebSocketConnectionEvents=true"
+        + "&allowedOriginPattern=RAW({{camelbee.websocket-server.allowed-origin-pattern}})")
 #end
       .routeId("websocket-endpoint")
       .choice()
       .when(header(VertxWebsocketConstants.EVENT).isEqualTo("OPEN"))
-      .setBody(constant("connected."))
-#if( $framework.equals("SPRINGBOOT"))
-      .to("vertx-websocket:0.0.0.0:{{camelbee.websocket-server.port}}/camelbee")
-#elseif( $framework.equals("QUARKUS"))
-      .to("vertx-websocket:/camelbee")
-#end
+        .to("direct:webSocketOpen")
       .when(header(VertxWebsocketConstants.EVENT).isEqualTo("CLOSE"))
+        .process(webSocketSessions::close)
         .log("disconnected.")
       .when(header(VertxWebsocketConstants.EVENT).isEqualTo("MESSAGE"))
         /*
@@ -150,10 +187,54 @@ public class WebSocketConsumerRoute extends RouteBuilder {
          * Vert.x WebSocket is already non-blocking - SEDA queues add overhead without benefit.
          */
         .threads()
-        .to("direct:webSocketOrderEventHandler")
+        .to("direct:webSocketMessage")
         .endChoice()
       .otherwise()
       .log(LoggingLevel.WARN, "Unhandled WebSocket event type: ${symbol_dollar}{header." + VertxWebsocketConstants.EVENT + "}");
+
+  from("direct:webSocketOpen")
+      .routeId("webSocketOpenRoute")
+      .process(webSocketSessions::open)
+#if($interfaceDetails.contains("OAUTH"))
+      // without the header the client still has to log in with its first message
+      .filter(header("Authorization").isNotNull())
+      .to("direct:webSocketLogin");
+#else
+      .setBody(constant("connected."))
+      .to("direct:webSocketReply");
+#end
+
+  from("direct:webSocketMessage")
+      .routeId("webSocketMessageRoute")
+      .process(webSocketSessions::attach)
+#if($interfaceDetails.contains("OAUTH"))
+      .choice()
+      .when(webSocketSessions::isLogin)
+        .process(webSocketSessions::takeToken)
+        .to("direct:webSocketLogin")
+      .when(webSocketSessions::isLoggedIn)
+        .to("direct:webSocketOrderEventHandler")
+      .otherwise()
+        .process(webSocketSessions::refuse);
+
+  from("direct:webSocketLogin")
+      .routeId("webSocketLoginRoute")
+      .doTry()
+        .to("direct:validateJWT")
+        .process(webSocketSessions::login)
+        .setBody(constant("connected."))
+        .to("direct:webSocketReply")
+      .doCatch(Exception.class)
+        .process(webSocketSessions::refuse)
+      .end()
+      .removeHeader("Authorization");
+#else
+      .to("direct:webSocketOrderEventHandler");
+#end
+
+  from("direct:webSocketReply")
+      .routeId("webSocketReplyRoute")
+      .process(webSocketSessions::reply);
 
   from("direct:webSocketOrderEventHandler").id("webSocketOrderEventHandlerRoute")
       .process(this::setWebSocketHeaderProperties)
@@ -203,6 +284,7 @@ public class WebSocketConsumerRoute extends RouteBuilder {
       .endDoTry()
 #if($interfaceDetails.contains("JSON"))
       #if( $framework.equals("SPRINGBOOT")).marshal().json()#elseif( $framework.equals("QUARKUS")).marshal(dataFormat)#end
+
 #elseif($interfaceDetails.contains("XML"))
       .marshal().jaxb()
 #elseif($interfaceDetails.contains("PROTO"))
@@ -212,11 +294,7 @@ public class WebSocketConsumerRoute extends RouteBuilder {
       .marshal().avro(AvroLibrary.ApacheAvro)
       .convertBodyTo(byte[].class)
 #end
-#if( $framework.equals("SPRINGBOOT"))
-        .to("vertx-websocket:0.0.0.0:{{camelbee.websocket-server.port}}/camelbee");
-#elseif( $framework.equals("QUARKUS"))
-      .to("vertx-websocket:/camelbee");
-#end
+      .to("direct:webSocketReply");
 
 
   from("direct:webSocketOrderEventMain")
@@ -224,6 +302,7 @@ public class WebSocketConsumerRoute extends RouteBuilder {
       .errorHandler(noErrorHandler())
 #if($interfaceDetails.contains("JSON"))
     #if( $framework.equals("SPRINGBOOT")).unmarshal().json(JsonLibrary.Jackson, OrderEvent.class)#elseif( $framework.equals("QUARKUS")).unmarshal(orderEventFormat)#end
+
 #elseif($interfaceDetails.contains("XML"))
       .unmarshal().jaxb("${package}.model.api.xml")
 #elseif($interfaceDetails.contains("PROTO"))
@@ -232,6 +311,9 @@ public class WebSocketConsumerRoute extends RouteBuilder {
 #elseif($interfaceDetails.contains("AVRO"))
       .convertBodyTo(byte[].class)
       .unmarshal().avro(AvroLibrary.ApacheAvro,OrderEvent.class)
+#end
+#if($interfaceDetails.contains("OAUTH"))
+      .process(this::checkRole)
 #end
       .choice()
 #if($interfaceOperations.contains("CRO"))

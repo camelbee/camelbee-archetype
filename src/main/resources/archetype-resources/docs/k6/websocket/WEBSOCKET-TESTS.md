@@ -29,13 +29,15 @@ Duration: 2 minutes hold + ramp up/down
 
 ### Endpoint
 
-- **URL**: `ws://localhost:8080/camelbee`
+- **URL**: `ws://localhost:8080/camelbee` (Spring Boot: port 8299)
 - **Protocol**: WebSocket (ws://)
 
 ### Run Test
 
 ```bash
 k6 run websocket-throughput-test.js
+# when the service has a login, with a token that lasts longer than the test:
+k6 run -e TOKEN=<access token> websocket-throughput-test.js
 ```
 
 ### Expected Results

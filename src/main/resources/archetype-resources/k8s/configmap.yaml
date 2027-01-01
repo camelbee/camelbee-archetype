@@ -159,6 +159,11 @@ data:
   CAMELBEE_SECURITY_JWT_ISSUER: "https://keycloak.example.com/realms/camelbee"
   CAMELBEE_SECURITY_JWKS_URL: "http://keycloak:8080/realms/camelbee/protocol/openid-connect/certs"
 #end
+#if( $interfaces.contains("WEBSOCKET"))
+
+  # Regular expression for the websites that may open the WebSocket; .* allows every website.
+  CAMELBEE_WEBSOCKET_SERVER_ALLOWED_ORIGIN_PATTERN: "https://www\\.example\\.com"
+#end
 
   # The CamelBee tracer costs memory and a little CPU per exchange — keep it off by
   # default in a cluster and turn it on deliberately when you need the debugger UI.

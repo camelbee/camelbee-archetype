@@ -542,22 +542,23 @@ from("aws2-s3://{{${serviceName.toLowerCase()}.northbound-events-bucket}}" +
 ${symbol_pound}${symbol_pound}${symbol_pound} WebSocket Consumer
 
 ```java
-from("vertx-websocket://0.0.0.0:{{websocket.port}}/ws/orders" +
-     "?fireWebSocketConnectionEvents=true")
-    .routeId("websocketConsumerRoute")
-    // Direct threading (~12% faster than SEDA)
-    .threads()
+#if($framework.equals("QUARKUS"))
+from("vertx-websocket:/camelbee?fireWebSocketConnectionEvents=true" + /* allowedOriginPattern */)
+#else
+from("vertx-websocket:0.0.0.0:{{camelbee.websocket-server.port}}/camelbee?fireWebSocketConnectionEvents=true" + /* allowedOriginPattern */)
+#end
+    .routeId("websocket-endpoint")
     .choice()
-        .when(/* isEventType(exchange, "OPEN") */)
-            .log("WebSocket connection opened")
-        .when(/* isEventType(exchange, "MESSAGE") */)
-            .doTry()
-                // unmarshal + route to central
-            .doCatch(Exception.class)
-                // manual error response (WebSocket has no auto error response)
-            .end()
-    .end();
+        .when(/* OPEN */)
+            .to("direct:webSocketOpen")          // webSocketSessions::open remembers the client
+        .when(/* CLOSE */)
+            .process(webSocketSessions::close)
+        .when(/* MESSAGE */)
+            .threads()                           // direct threading (~12% faster than SEDA)
+            .to("direct:webSocketMessage");      // webSocketSessions::attach, then doTry/doCatch around the order event
 ```
+
+**Replies**: send them with `.to("direct:webSocketReply")`, which looks the client up in `WebSocketSessions`. Don't use the `vertx-websocket` producer for a reply to one client: it walks through all connected clients for every message.
 
 **Key**: WebSocket and gRPC use `doTry/doCatch` — the dead-letter channel cannot send protocol-correct error responses for these.
 #end

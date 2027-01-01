@@ -11,7 +11,7 @@
 ##   $showClaude          — Claude Code files
 ##   $showCursor          — Cursor files
 ##   $showOpencode        — OpenCode files
-##   $showCodex           — Codex CLI files (AGENTS.md only)
+##   $showCodex           — Codex CLI files (AGENTS.md, .codex/, .agents/skills/cb-connect)
 ##   $showCopilot         — GitHub Copilot files
 ##   $showSlashCommands   — slash command UX surface (claude || opencode || cursor)
 ##   $showPathScopedRules — path-scoped rules UX surface (claude || cursor)

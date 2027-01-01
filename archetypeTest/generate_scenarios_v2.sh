@@ -20,7 +20,7 @@
 # and 12 manually (cd scenario{10,11,12} && bash run_and_test.sh).
 
 # Define the base Maven command
-BASE_CMD="mvn archetype:generate -B -DarchetypeGroupId=io.camelbee -DarchetypeArtifactId=camelbee-archetype -DarchetypeVersion=4.2.2"
+BASE_CMD="mvn archetype:generate -B -DarchetypeGroupId=io.camelbee -DarchetypeArtifactId=camelbee-archetype -DarchetypeVersion=5.0.0"
 
 # Define common parameters
 GROUP_ID="my.company"
@@ -1451,7 +1451,7 @@ echo "Generated $scenario_counter combinations for Scenario 6"
 scenario_counter=0
 echo "Generating Scenario 7: Kitchen sink - all interfaces, all backends, all operations, with OAuth and multi-detail"
 
-# Define kitchen sink interface details (with OAuth for REST, GRAPHQL, MCP)
+# Define kitchen sink interface details (with OAuth for REST, GRAPHQL, MCP, WEBSOCKET)
 # Each interface gets ALL its supported content types in one detail string
 KITCHEN_SINK_INTERFACE_DETAILS=(
   "OAUTH_K-AVRO-JSON-PROTO-XML"  # REST (with OAuth)
@@ -1464,7 +1464,7 @@ KITCHEN_SINK_INTERFACE_DETAILS=(
   "AVRO-JSON-PROTO-XML"           # AMQP
   "OAUTH_K-MCP"                   # MCP (with OAuth)
   "OAUTH_K-GRAPHQL"               # GRAPHQL (with OAuth)
-  "XML"                           # WEBSOCKET
+  "OAUTH_K-XML"                   # WEBSOCKET (with OAuth)
   "GRPC"                          # GRPC
   "AVRO-JSON-PROTO-XML"           # MQTT
   "AVRO-JSON-PROTO-XML"           # RABBITMQ
@@ -1704,7 +1704,7 @@ scenario_counter=0
 echo "Generating Scenario 9: Single interface to MOCK backend — all content-type / DB-vendor / OAuth variants"
 
 # Interfaces that support OAuth prefix
-S9_OAUTH_INTERFACES=("REST" "GRAPHQL" "MCP")
+S9_OAUTH_INTERFACES=("REST" "GRAPHQL" "MCP" "WEBSOCKET")
 
 s9_is_oauth_interface() {
   local iface="$1"
@@ -1757,7 +1757,7 @@ get_oauth_detail() {
   case "$iface" in
     "GRAPHQL") echo "OAUTH_K-GRAPHQL" ;;
     "MCP") echo "OAUTH_K-MCP" ;;
-    *) echo "OAUTH_K-${detail}" ;;  # REST
+    *) echo "OAUTH_K-${detail}" ;;  # REST, WEBSOCKET
   esac
 }
 

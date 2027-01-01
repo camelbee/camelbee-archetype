@@ -1,3 +1,5 @@
+#parse("/__interface_details_operations.vm")
+#parse("/__interface_details_operations_helper.vm")
 /**
  * WebSocket Chat Load Test
  * Pattern: Each VU sends at most 1 message every 5 seconds
@@ -50,7 +52,12 @@ export default function () {
 
   let lastSendTime = 0;
 
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+  // k6 run -e TOKEN=<access token>: the token has to last longer than the test
+  const res = ws.connect(url, { headers: { Authorization: 'Bearer ' + __ENV.TOKEN } }, function (socket) {
+#else
   const res = ws.connect(url, function (socket) {
+#end
     socket.on('open', function () {
       lastSendTime = Date.now();
     });

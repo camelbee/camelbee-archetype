@@ -9,16 +9,17 @@ package ${package}.routes.producer.file;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 import org.apache.camel.builder.RouteBuilder;
 
 #if( $framework.equals("SPRINGBOOT"))
 import org.springframework.stereotype.Component;
 #elseif( $framework.equals("QUARKUS"))
 import jakarta.enterprise.context.ApplicationScoped;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 #end
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import ${package}.constants.Constants;
 import org.camelbee.config.CamelBeeRouteConfigurer;
 import lombok.RequiredArgsConstructor;
@@ -229,7 +230,8 @@ public class FileProducerRoute extends RouteBuilder {
 
     String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS"));
 
-    String fileName = String.format("%s-%s", transactionId, timestamp);
+    // orders of one batch have the same transactionId, and can come in the same millisecond
+    String fileName = String.format("%s-%s-%s", transactionId, timestamp, UUID.randomUUID());
     message.setHeader(Exchange.FILE_NAME, fileName);
   }
 }

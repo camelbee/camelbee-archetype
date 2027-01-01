@@ -154,7 +154,7 @@ services:
 #if( $interfaces.contains("SOAP"))
       ORDER_SOAP_URL: /order-soap-service/v1
 #end
-#if( $interfaces.contains("GRPC"))
+#if( $backends.contains("GRPC"))
       BACKEND_GRPC_URL: wiremock:8080
 #end
 #if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
@@ -244,9 +244,9 @@ services:
       rabbitmq:
         condition: service_started
 #end
-#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB") || $interfaces.contains("AWSS3") || $backends.contains("AWSS3") || $backends.contains("AWSSNS"))
       localstack:
-        condition: service_started
+        condition: service_healthy
 #end
 #if( $interfaces.contains("MONGODB") || $backends.contains("MONGODB"))
       mongodb:
@@ -259,6 +259,14 @@ services:
 #if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
       cassandra-init:
         condition: service_completed_successfully
+#end
+#if($hasFtpInterface || $hasFtpBackend)
+      ftp-server:
+        condition: service_healthy
+#end
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+      sftp-server:
+        condition: service_healthy
 #end
 #if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("OLLAMA"))
       ollama:

@@ -490,7 +490,7 @@ Examples per protocol (all via Camel components):
 
 | Interface | Trigger endpoint in the `direct:test...` route |
 |---|---|
-| REST | `http:localhost:{{...port}}/api/orders` |
+| REST | `http:localhost:{{...port}}/camelbee-service/orders` |
 | Kafka | `kafka:{topic}` (publish to the northbound topic) |
 | MongoDB | `mongodb:mongoClient?...&operation=insert` (insert into the events collection) |
 | SQL | `sql:INSERT INTO CAMELBEE_ORDER_EVENTS_OUTBOUND_SQL (...)` |
@@ -981,7 +981,7 @@ class RestCreateOrderBlackBoxTest extends BlackBoxTest {
         var response = RestAssured.given()
             .contentType("application/json")
             .body(readResource("data/bbtest/api/json/createorder/createorder-success-request.json"))
-            .post("/api/orders");
+            .post("/camelbee-service/orders");
 
         // Assert: response
         response.then().statusCode(201);
@@ -998,7 +998,7 @@ class RestCreateOrderBlackBoxTest extends BlackBoxTest {
         var response = RestAssured.given()
             .contentType("application/json")
             .body("{${symbol_escape}"salesChannel${symbol_escape}":${symbol_escape}"ONLINE${symbol_escape}",${symbol_escape}"items${symbol_escape}":[]}")
-            .post("/api/orders");
+            .post("/camelbee-service/orders");
 
         // Assert
         response.then().statusCode(400);
@@ -1241,7 +1241,6 @@ services:
   qpid-broker:       # AMQP broker (port 5672)
 #end
 #if($interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
-  zookeeper:         # Kafka dependency (port 2181)
   broker:            # Kafka broker (port 9092)
 #end
 #if($interfaces.contains("RABBITMQ") || $backends.contains("RABBITMQ"))
@@ -1272,7 +1271,7 @@ When adding a new backend service, follow these patterns in `compose-backends.ym
 **Database service** (with healthcheck + Flyway migration):
 ```yaml
   postgresql:
-    image: postgres:14-alpine
+    image: postgres:18-alpine
     ports: ["5432:5432"]
     environment:
       POSTGRES_USER: camelbee_user
@@ -1296,7 +1295,7 @@ When adding a new backend service, follow these patterns in `compose-backends.ym
 **Message broker service:**
 ```yaml
   rabbitmq:
-    image: rabbitmq:3-management
+    image: rabbitmq:4.4-management
     ports: ["5674:5672", "15672:15672"]
     environment:
       RABBITMQ_DEFAULT_USER: guest
@@ -1309,7 +1308,7 @@ When adding a new backend service, follow these patterns in `compose-backends.ym
 **AWS LocalStack** (shared by SQS, SNS, S3, DynamoDB):
 ```yaml
   localstack:
-    image: localstack/localstack:latest
+    image: localstack/localstack:4.14
     ports: ["4566:4566"]
     volumes:
       - "./docker/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh"
@@ -1322,7 +1321,7 @@ When adding a new backend service, follow these patterns in `compose-backends.ym
 **MongoDB Init** (database + capped collection setup):
 ```yaml
   mongodb:
-    image: mongo:7
+    image: mongo:9.0
     ports: ["27017:27017"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
@@ -1343,7 +1342,7 @@ When adding a new backend service, follow these patterns in `compose-backends.ym
 **Cassandra Init** (keyspace + table creation via sidecar):
 ```yaml
   cassandra:
-    image: cassandra:4.1
+    image: cassandra:5.0
     ports: ["9042:9042"]
     healthcheck:
       test: ["CMD-SHELL", "cqlsh -e 'describe cluster'"]
@@ -1351,7 +1350,7 @@ When adding a new backend service, follow these patterns in `compose-backends.ym
       timeout: 10s
       retries: 10
   cassandra-init:
-    image: cassandra:4.1
+    image: cassandra:5.0
     volumes:
       - "./docker/cassandra/init-cassandra.cql:/init-cassandra.cql"
     command: /bin/bash -c "sleep 10 && cqlsh cassandra -f /init-cassandra.cql"

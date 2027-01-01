@@ -30,6 +30,11 @@ OAuth is enabled at **interface level**, not at operation level. Interfaces that
 - MCP
 - WebSocket
 
+WebSocket works differently, because one login counts for the whole connection. `WebSocketSessions` keeps who has logged in:
+- The token comes in the `Authorization` header of the opening request, or as the first message `Bearer <token>` (browsers cannot set the header). Never accept it from the URL.
+- `direct:webSocketLogin` checks it with `direct:validateJWT`. The connection is closed with code 1008 when the token is wrong, missing for too long, or expired.
+- `WebSocketConsumerRoute.checkRole` checks the role for each message. Add a new event type to its `ROLES` map, otherwise it has no role check.
+
 Each protected interface shares the same `camelbee.security.*` config block in `application.yml`.
 
 ---
@@ -144,7 +149,7 @@ RestAssured.given()
     .header("Authorization", "Bearer " + token)
     .contentType("application/json")
     .body(payload)
-    .post("/api/orders");
+    .post("/camelbee-service/orders");
 ```
 
 The client secret is pulled from `CAMELBEE_SECURITY_JWT_CLIENT_SECRET` env var (usually set in `compose-blackbox.yml`). Don't hard-code it in test code.

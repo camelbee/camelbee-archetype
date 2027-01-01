@@ -40,7 +40,7 @@ import io.quarkus.test.junit.TestProfile;
 
 
 /**
- * Unit Test for testing sunny and rainy day scenarios for the Ubuy Rest backend
+ * Unit Test for testing sunny and rainy day scenarios for the REST backend
  * in the Order Route.
  *
  * @author camelbee

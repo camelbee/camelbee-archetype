@@ -92,6 +92,7 @@ public abstract class BlackBoxTest {
 
 #if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
   protected static final String CLIENT_ID = "camelbee-app";
+  protected static final String CLIENT_ID_WITHOUT_ROLES = "camelbee-app-noroles";
   protected static final String CLIENT_SECRET = "camelbee-secret";
 
   protected String obtainAccessToken(String clientId, String clientSecret) {

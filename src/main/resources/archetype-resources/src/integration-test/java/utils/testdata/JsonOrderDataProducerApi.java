@@ -92,7 +92,7 @@
 #set( $symbol_escape = '\' )
 package ${package}.utils.testdata;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import ${package}.mapper.api.JsonOrderMapper;
 import ${package}.mapper.api.JsonOrderMapperImpl;
 import ${package}.model.api.json.Order;

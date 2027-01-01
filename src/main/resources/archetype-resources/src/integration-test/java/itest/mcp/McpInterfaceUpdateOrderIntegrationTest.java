@@ -11,7 +11,7 @@ import static ${package}.utils.testdata.BaseDomainTestDataProducer.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import ${package}.itest.UpdateOrderIntegrationTest;
 import ${package}.utils.JsonSerDe;
 import ${package}.utils.testdata.UpdateOrderDomainTestDataProducer.RequestScenarios;

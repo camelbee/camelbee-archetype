@@ -28,8 +28,8 @@ import org.springframework.stereotype.Component;
 import jakarta.enterprise.context.ApplicationScoped;
 #end
 #if($framework.equals("QUARKUS") && $interfaceDetails.contains("JSON"))
-import org.apache.camel.component.jackson.JacksonDataFormat;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
+import tools.jackson.databind.ObjectMapper;
 #end
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

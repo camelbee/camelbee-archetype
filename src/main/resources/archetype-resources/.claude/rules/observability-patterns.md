@@ -32,6 +32,7 @@ camelbee:
   tracer-max-idle-time: 60000   # auto-disable after N ms of inactivity (default 60s)
   tracer-max-messages-count: 10000  # ring buffer size per route
   tracer-max-body-length: 100000  # Characters kept of each traced or logged body (0 = all)
+  tracer-max-total-size: 50MB   # Memory for all traced messages together (0 = no limit)
 ```
 
 ${symbol_pound}${symbol_pound}${symbol_pound} Env var overrides

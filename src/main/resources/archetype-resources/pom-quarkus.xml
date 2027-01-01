@@ -7,7 +7,7 @@
   <parent>
     <groupId>io.camelbee</groupId>
     <artifactId>camelbee-quarkus-starter</artifactId>
-    <version>4.2.2</version>
+    <version>5.0.0</version>
   </parent>
 
   <artifactId>${artifactId}</artifactId>
@@ -35,6 +35,12 @@
     <dependency>
       <groupId>org.apache.camel.quarkus</groupId>
       <artifactId>camel-quarkus-mapstruct</artifactId>
+    </dependency>
+
+    <!-- Lets the CamelBee UI and AI agents show the complete code of a route -->
+    <dependency>
+      <groupId>org.apache.camel.quarkus</groupId>
+      <artifactId>camel-quarkus-yaml-io</artifactId>
     </dependency>
 
     <dependency>

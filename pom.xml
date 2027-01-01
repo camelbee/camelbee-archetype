@@ -4,7 +4,7 @@
 
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-archetype</artifactId>
-  <version>4.2.2</version>
+  <version>5.0.0</version>
   <packaging>maven-archetype</packaging>
 
   <name>camelbee-archetype</name>

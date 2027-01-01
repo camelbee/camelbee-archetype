@@ -3,6 +3,35 @@
 #set( $symbol_escape = '\' )
 package ${package}.config;
 
+#if( $framework.equals("SPRINGBOOT"))
+import java.util.Set;
+import org.apache.avro.util.ClassSecurityValidator;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Lets Avro load this project's generated record classes.
+ *
+ * <p>Since 1.12.2 Avro only loads record classes it has been told to trust. Camel does that for its
+ * own Avro data format, but with a schema registry the Apicurio serializers work without it, and
+ * every message fails with "This class is not trusted to be included in Avro schemas". If you add
+ * Avro schemas with another namespace, add that package here.
+ */
+@Configuration
+public class KafkaSchemaRegistryConfig {
+
+  private static final Set<String> TRUSTED_PACKAGES =
+      Set.of("${package}.model.api.avro", "${package}.model.infra.avro");
+
+  /**
+   * Adds the packages to the ones that are already trusted.
+   */
+  public KafkaSchemaRegistryConfig() {
+    ClassSecurityValidator.setGlobal(ClassSecurityValidator.composite(
+        ClassSecurityValidator.getGlobal(),
+        type -> TRUSTED_PACKAGES.contains(type.getPackageName())));
+  }
+}
+#elseif( $framework.equals("QUARKUS"))
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import java.util.HashMap;
@@ -47,3 +76,4 @@ public class KafkaSchemaRegistryConfig {
     additional.put("apicurio.registry.headers.enabled", "true");
   }
 }
+#end

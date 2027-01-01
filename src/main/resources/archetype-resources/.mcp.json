@@ -3,6 +3,11 @@
     "camelbee": {
       "type": "http",
       "url": "http://localhost:8090/mcp"
+    },
+    "camelbee-debugger": {
+      "type": "http",
+      "url": "${CAMELBEE_MCP_URL:-http://localhost:8080/camelbee/mcp}",
+      "headersHelper": "sh .camelbee/headers.sh"
     }
   }
 }

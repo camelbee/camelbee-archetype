@@ -70,7 +70,7 @@ mvn install
 mvn archetype:generate \
   -DarchetypeGroupId=io.camelbee \
   -DarchetypeArtifactId=camelbee-archetype \
-  -DarchetypeVersion=4.2.2 \
+  -DarchetypeVersion=5.0.0 \
   -DgroupId=com.mycompany \
   -DartifactId=my-service \
   -Dversion=1.0-SNAPSHOT \
@@ -90,7 +90,7 @@ mvn archetype:generate \
 mvn archetype:generate \
   -DarchetypeGroupId=io.camelbee \
   -DarchetypeArtifactId=camelbee-archetype \
-  -DarchetypeVersion=4.2.2 \
+  -DarchetypeVersion=5.0.0 \
   -DgroupId=com.mycompany \
   -DartifactId=my-service \
   -Dversion=1.0-SNAPSHOT \
@@ -163,7 +163,7 @@ Values for `interfaces`, with what you can put in `interfacesDetails` and `inter
 | `GRAPHQL` | `GRAPHQL`; add `OAUTH_K` for Keycloak | All |
 | `MCP` | `MCP`; add `OAUTH_K` for Keycloak | All |
 | `GRPC` | `GRPC` | All |
-| `WEBSOCKET` | One of `JSON`, `XML`, `PROTO`, `AVRO` | All |
+| `WEBSOCKET` | One of `JSON`, `XML`, `PROTO`, `AVRO`; add `OAUTH_K` for Keycloak | All |
 | `KAFKA` | `JSON`, `XML`, `PROTO`, `AVRO`; add `SCHEMAREGISTRY` to `AVRO` for a [schema registry](#kafka-schema-registry) | All except `LSO`, `GEO` |
 | `JMS`, `AMQP`, `MQTT`, `RABBITMQ` | `JSON`, `XML`, `PROTO`, `AVRO` | All except `LSO`, `GEO` |
 | `AWSSQS` | `JSON`, `XML` | All except `LSO`, `GEO` |

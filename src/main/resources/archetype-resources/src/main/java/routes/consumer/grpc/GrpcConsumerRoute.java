@@ -52,7 +52,7 @@ public class GrpcConsumerRoute extends RouteBuilder {
 
     // camel-grpc 4.22.1+ mutes exception messages by default (clients get "Exchange processing
     // failed" instead of the ERROR-* code). Both frameworks run Camel 4.22.2 from CamelBee 4.2.0
-    // (Quarkus via platform 3.40.2), so unmute for both.
+    // (Quarkus via its platform), so unmute for both.
     from("grpc://0.0.0.0:{{camelbee.grpc-server.port}}/${package}.order.grpc.OrderService?muteException=false").id("grpcOrderServiceRoute")
         .doTry()
         .to("direct:grpcMain")

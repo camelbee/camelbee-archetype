@@ -1,3 +1,5 @@
+#parse("/__interface_details_operations.vm")
+#parse("/__interface_details_operations_helper.vm")
 /**
  * WebSocket Persistent Connections Test (Ramping)
  * Tests: Gradually ramp up to 300 connections, hold, then ramp down
@@ -48,7 +50,12 @@ export default function () {
   let lastSendTime = 0;
   let connectionSuccessful = false;
 
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+  // k6 run -e TOKEN=<access token>: the token has to last longer than the test
+  const response = ws.connect(url, { headers: { Authorization: 'Bearer ' + __ENV.TOKEN } }, function (socket) {
+#else
   const response = ws.connect(url, function (socket) {
+#end
     socket.on('open', function () {
       connectionSuccessful = true;
       startTime = Date.now();

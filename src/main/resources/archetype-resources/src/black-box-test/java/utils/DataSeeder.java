@@ -10,6 +10,7 @@ import java.util.Map;
 #if($backends.contains("SQL") || $backends.contains("JPA"))
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.sql.Statement;
 #end
 #if($backends.contains("CASSANDRA"))
@@ -25,7 +26,7 @@ import org.bson.Document;
 import java.util.List;
 #end
 #if($backends.contains("AWSDYNAMODB"))
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
@@ -184,6 +185,10 @@ public class DataSeeder implements AutoCloseable {
     return conn;
   }
 
+  /** The standard SQL state for a transaction that was rolled back, such as by a deadlock. */
+  private static final String DEADLOCK_SQL_STATE = "40001";
+  private static final int MAX_ATTEMPTS = 3;
+
   private void executeSqlScript(String jdbcUrl, String user, String password, String scriptPath, boolean multiLineSupported) {
     String sql = readResource(scriptPath)
         .replaceAll("/\\*.*?\\*/", "")
@@ -192,21 +197,37 @@ public class DataSeeder implements AutoCloseable {
 
     try {
       Connection conn = getOrCreateConnection(jdbcUrl, user, password);
-      try (Statement stmt = conn.createStatement()) {
-        if (multiLineSupported) {
-          stmt.execute(sql);
-        } else {
-          for (String statement : sql.split(";")) {
-            if (!statement.trim().isEmpty()) {
-              stmt.execute(statement.trim());
-            }
+      for (int attempt = 1; ; attempt++) {
+        try {
+          executeStatements(conn, sql, multiLineSupported);
+          break;
+        } catch (SQLException e) {
+          // The application reads the same tables while they are reset. The script starts with
+          // deleting everything, so it can simply run again.
+          if (!DEADLOCK_SQL_STATE.equals(e.getSQLState()) || attempt == MAX_ATTEMPTS) {
+            throw e;
           }
+          log.warn("Deadlock in SQL script {}, trying again", scriptPath);
         }
       }
       log.info("Executed SQL script: {}", scriptPath);
     } catch (Exception e) {
       log.error("Failed to execute SQL script: {}", scriptPath, e);
       throw new RuntimeException("Failed to execute SQL script: " + scriptPath, e);
+    }
+  }
+
+  private static void executeStatements(Connection conn, String sql, boolean multiLineSupported) throws SQLException {
+    try (Statement stmt = conn.createStatement()) {
+      if (multiLineSupported) {
+        stmt.execute(sql);
+      } else {
+        for (String statement : sql.split(";")) {
+          if (!statement.trim().isEmpty()) {
+            stmt.execute(statement.trim());
+          }
+        }
+      }
     }
   }
 #end

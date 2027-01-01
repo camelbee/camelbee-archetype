@@ -40,7 +40,9 @@ Scripts are organized by protocol — check `docs/k6/` for what's shipped:
 #if($interfaces.contains("SOAP"))
 - `docs/k6/soap/` — SOAP requests
 #end
-#if($interfaces.contains("WEBSOCKET"))
+#set($webSocketDetails = "#getInterfaceDetails('WEBSOCKET')")
+#set($webSocketOperations = "#getInterfaceOperations('WEBSOCKET')")
+#if($webSocketDetails.contains("JSON") && $webSocketOperations.contains("CRO"))
 - `docs/k6/websocket/` — WebSocket connections
 #end
 #if($interfaces.contains("MCP"))

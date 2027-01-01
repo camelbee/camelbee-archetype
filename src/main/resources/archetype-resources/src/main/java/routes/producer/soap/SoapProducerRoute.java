@@ -16,10 +16,10 @@ import static org.apache.camel.component.cxf.common.message.CxfConstants.OPERATI
 import org.springframework.stereotype.Component;
 #elseif( $framework.equals("QUARKUS"))
 import jakarta.enterprise.context.ApplicationScoped;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 #end
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import ${package}.constants.Constants;
 #if($backendOperations.contains("LSO"))
 import ${package}.mapper.infra.SoapPurchaseMapper;
@@ -160,6 +160,7 @@ public class SoapProducerRoute extends RouteBuilder {
 
           e.getIn().setHeader("totalPages", messageContentsList.get(1));
           e.getIn().setHeader("totalPurchases", messageContentsList.get(2));
+          e.getIn().setHeader("totalOrders", messageContentsList.get(2));
           e.getIn().setBody(soapPurchaseMapper.soapPurchasesToDomainOrders((List<Purchase>)messageContentsList.get(0)));
         })
         .setProperty(Constants.ACTUAL_RESPONSE_BODY, body());

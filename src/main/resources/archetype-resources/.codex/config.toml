@@ -1,0 +1,13 @@
+# Codex reads this only in a folder that you trust.
+# Creates microservices and adds interfaces and backends
+[mcp_servers.camelbee]
+url = "http://localhost:8090/mcp"
+
+# The debugger of this service
+[mcp_servers.camelbee-debugger]
+url = "http://localhost:8080/camelbee/mcp"
+http_headers_helper = "sh .camelbee/headers.sh"
+default_tools_approval_mode = "approve"
+
+[mcp_servers.camelbee-debugger.tools.send_to_route]
+approval_mode = "prompt"

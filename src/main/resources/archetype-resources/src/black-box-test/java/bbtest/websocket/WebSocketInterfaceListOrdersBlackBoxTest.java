@@ -15,7 +15,7 @@ import ${package}.bbtest.ListOrdersBlackBoxTest;
 import ${package}.utils.clients.WebSocketClient;
 import ${package}.utils.testdata.ListOrdersDomainTestDataProducer.RequestScenarios;
 #if($interfaceWebsocketDetails.contains("JSON"))
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import ${package}.utils.JsonSerDe;
 #end
 #if($interfaceWebsocketDetails.contains("XML"))
@@ -95,7 +95,11 @@ public class WebSocketInterfaceListOrdersBlackBoxTest extends ListOrdersBlackBox
 
     var wsClient = new WebSocketClient();
     try {
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+      wsClient.connect(obtainAccessToken(CLIENT_ID, CLIENT_SECRET));
+#else
       wsClient.connect();
+#end
       sendWebSocketMessage(wsClient, "listorders", fileName, transactionId);
 
       await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
@@ -127,7 +131,11 @@ public class WebSocketInterfaceListOrdersBlackBoxTest extends ListOrdersBlackBox
 
     var wsClient = new WebSocketClient();
     try {
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+      wsClient.connect(obtainAccessToken(CLIENT_ID, CLIENT_SECRET));
+#else
       wsClient.connect();
+#end
       sendWebSocketMessage(wsClient, "listorders", fileName, transactionId);
 
       await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
@@ -161,7 +169,11 @@ public class WebSocketInterfaceListOrdersBlackBoxTest extends ListOrdersBlackBox
 
     var wsClient = new WebSocketClient();
     try {
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+      wsClient.connect(obtainAccessToken(CLIENT_ID, CLIENT_SECRET));
+#else
       wsClient.connect();
+#end
       sendWebSocketMessage(wsClient, "listorders", fileName, transactionId);
 
       await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
@@ -195,7 +207,11 @@ public class WebSocketInterfaceListOrdersBlackBoxTest extends ListOrdersBlackBox
 
     var wsClient = new WebSocketClient();
     try {
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+      wsClient.connect(obtainAccessToken(CLIENT_ID, CLIENT_SECRET));
+#else
       wsClient.connect();
+#end
       sendWebSocketMessage(wsClient, "listorders", fileName, transactionId);
 
       await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
@@ -230,7 +246,11 @@ public class WebSocketInterfaceListOrdersBlackBoxTest extends ListOrdersBlackBox
 
     var wsClient = new WebSocketClient();
     try {
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+      wsClient.connect(obtainAccessToken(CLIENT_ID, CLIENT_SECRET));
+#else
       wsClient.connect();
+#end
       sendWebSocketMessage(wsClient, "listorders", fileName, transactionId);
 
       await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {

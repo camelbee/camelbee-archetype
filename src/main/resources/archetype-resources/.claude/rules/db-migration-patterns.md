@@ -168,7 +168,9 @@ ${symbol_pound}${symbol_pound}${symbol_pound} DB2
 - Uses `IDENTITY` columns or sequences
 - Flyway needs `-schemas=CAMELBEE_USER -defaultSchema=CAMELBEE_USER` args
 - Custom Dockerfile (`DockerfileDb2`) + custom Flyway image (`DockerfileFlyway`) because DB2's image quirks
-- Longest startup (~6 minutes) — `withStartupTimeout(Duration.ofMinutes(6))` in the TestContainer wait
+- Slow startup (2 to 4 minutes) — `withStartupTimeout(Duration.ofMinutes(6))` in the TestContainer wait
+- DB2 restarts once at the end of its setup, so Flyway waits for the healthcheck (`condition: service_healthy`)
+- Quarkus 4 needs DB2 12.1 or newer for JPA
 #end
 #end
 

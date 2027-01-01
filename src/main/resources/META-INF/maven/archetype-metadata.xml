@@ -194,7 +194,6 @@
                 <include>CHANGELOG.md</include>
                 <include>CLAUDE.md</include>
                 <include>AGENTS.md</include>
-                <include>.mcp.json</include>
                 <include>Dockerfile</include>
                 <include>Dockerfile-quarkus</include>
                 <include>pom.xml</include>
@@ -212,6 +211,8 @@
             <directory></directory>
             <includes>
                 <include>mvnw</include>
+                <include>.mcp.json</include>
+                <include>opencode.json</include>
                 <include>mvnw.cmd</include>
             </includes>
         </fileSet>
@@ -338,9 +339,22 @@
             <directory>.claude</directory>
             <includes>
                 <include>**/*.json</include>
+                <include>**/*.sh</include>
             </includes>
         </fileSet>
-        <fileSet filtered="true" encoding="UTF-8">
+        <fileSet encoding="UTF-8">
+            <directory>.camelbee</directory>
+            <includes>
+                <include>**/*.sh</include>
+            </includes>
+        </fileSet>
+        <fileSet encoding="UTF-8">
+            <directory>.codex</directory>
+            <includes>
+                <include>**/*.toml</include>
+            </includes>
+        </fileSet>
+        <fileSet encoding="UTF-8">
             <directory>.cursor</directory>
             <includes>
                 <include>**/*.json</include>

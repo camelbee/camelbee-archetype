@@ -38,14 +38,26 @@ public class WebSocketClient {
   private WebSocket webSocket;
   private final List<String> receivedMessages = new CopyOnWriteArrayList<>();
   private final CompletableFuture<Void> connectFuture = new CompletableFuture<>();
+  private final CompletableFuture<Integer> closeCode = new CompletableFuture<>();
 
   /**
    * Connects to the WebSocket endpoint.
    */
   public void connect() {
+    connect(null);
+  }
+
+  /**
+   * Connects to the WebSocket endpoint and logs in with a token.
+   */
+  public void connect(String accessToken) {
     try {
       HttpClient httpClient = HttpClient.newHttpClient();
-      webSocket = httpClient.newWebSocketBuilder()
+      WebSocket.Builder builder = httpClient.newWebSocketBuilder();
+      if (accessToken != null) {
+        builder.header("Authorization", "Bearer " + accessToken);
+      }
+      webSocket = builder
           .buildAsync(URI.create(WS_URL), new WebSocket.Listener() {
             @Override
             public void onOpen(WebSocket webSocket) {
@@ -62,8 +74,15 @@ public class WebSocketClient {
             }
 
             @Override
+            public CompletionStage<?> onBinary(WebSocket webSocket, ByteBuffer data, boolean last) {
+              receivedMessages.add(StandardCharsets.UTF_8.decode(data).toString());
+              return WebSocket.Listener.super.onBinary(webSocket, data, last);
+            }
+
+            @Override
             public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
               log.info("WebSocket closed: {} {}", statusCode, reason);
+              closeCode.complete(statusCode);
               return WebSocket.Listener.super.onClose(webSocket, statusCode, reason);
             }
 
@@ -97,6 +116,13 @@ public class WebSocketClient {
    */
   public List<String> getReceivedMessages() {
     return receivedMessages;
+  }
+
+  /**
+   * The code the server closed the connection with; not complete as long as it is open.
+   */
+  public CompletableFuture<Integer> getCloseCode() {
+    return closeCode;
   }
 
   /**

@@ -7,7 +7,7 @@
   <parent>
     <groupId>io.camelbee</groupId>
     <artifactId>camelbee-springboot-starter</artifactId>
-    <version>4.2.2</version>
+    <version>5.0.0</version>
   </parent>
 
   <artifactId>${artifactId}</artifactId>
@@ -383,7 +383,7 @@
     </dependency>
     #end
 
-    #if( $interfaces.contains("REST") || $backends.contains("REST") || $interfaces.contains("MCP") || $interfaces.contains("GRAPHQL") || $interfaces.contains("SOAP"))
+    #if( $interfaces.contains("REST") || $backends.contains("REST") || $interfaces.contains("MCP") || $interfaces.contains("GRAPHQL") || $interfaces.contains("SOAP") || $interfacesDetails.contains("OAUTH"))
     <dependency>
       <groupId>org.apache.camel.springboot</groupId>
       <artifactId>camel-http-starter</artifactId>
@@ -511,22 +511,6 @@
       <artifactId>javax.annotation-api</artifactId>
     </dependency>
 #end
-
-    <!--
-      Spring Boot 4.x ships Jackson 3 (tools.jackson) as the primary Jackson, but Camel 4.x
-      (camel-jackson) and the CamelBee routes use Jackson 2 (com.fasterxml.jackson). The Jackson 2
-      JavaTimeModule (com.fasterxml.jackson.datatype.jsr310) is no longer pulled in transitively,
-      so it must be added explicitly at RUNTIME scope: Camel's .marshal()/.unmarshal().json() needs
-      it to (de)serialize java.time fields (OffsetDateTime, LocalDateTime) in the running app — e.g.
-      the REST JSON response and any JSON backend. With it only on the test classpath, integration
-      tests pass but the dockerized app (black-box tests / production) fails on date (un)marshaling.
-      jackson-databind 2.x is already a compile dependency via camel-jackson.
-      Version is managed by the spring-boot-dependencies jackson-2-bom.
-    -->
-    <dependency>
-      <groupId>com.fasterxml.jackson.datatype</groupId>
-      <artifactId>jackson-datatype-jsr310</artifactId>
-    </dependency>
 
   </dependencies>
 

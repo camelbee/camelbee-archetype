@@ -56,7 +56,7 @@
 #set( $symbol_escape = '\' )
 package ${package}.utils.testdata;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import ${package}.mapper.infra.JsonInfraErrorMapper;
 import ${package}.mapper.infra.JsonInfraErrorMapperImpl;
 import ${package}.mapper.infra.JsonPurchaseMapper;

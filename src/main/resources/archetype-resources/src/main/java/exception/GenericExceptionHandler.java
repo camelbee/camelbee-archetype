@@ -40,8 +40,8 @@ import org.springframework.stereotype.Component;
 #elseif( $framework.equals("QUARKUS"))
 import jakarta.enterprise.context.ApplicationScoped;
 #if(($interfaces.contains("REST") || $interfaces.contains("MCP")) && $framework.equals("QUARKUS"))
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import tools.jackson.databind.ObjectMapper;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 #end
 #end
 import lombok.RequiredArgsConstructor;

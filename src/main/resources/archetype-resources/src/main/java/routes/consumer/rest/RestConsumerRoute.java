@@ -12,6 +12,11 @@
 #if($interfaceDetails.contains("XML"))  #set($totalFormats = $totalFormats + 1) #end
 #if($interfaceDetails.contains("AVRO")) #set($totalFormats = $totalFormats + 1) #end
 #if($interfaceDetails.contains("PROTO")) #set($totalFormats = $totalFormats + 1) #end
+#set($restFormats = "")
+#if($interfaceDetails.contains("JSON"))#set($restFormats = "$restFormats, APPLICATION_JSON")#end
+#if($interfaceDetails.contains("XML"))#set($restFormats = "$restFormats, APPLICATION_XML")#end
+#if($interfaceDetails.contains("PROTO"))#set($restFormats = "$restFormats, APPLICATION_PROTOBUF")#end
+#if($interfaceDetails.contains("AVRO"))#set($restFormats = "$restFormats, APPLICATION_AVRO")#end
 package ${package}.routes.consumer.rest;
 
 import static org.apache.camel.Exchange.HTTP_RESPONSE_CODE;
@@ -20,7 +25,9 @@ import static ${package}.constants.Constants.ORIGINAL_CONTENT_TYPE;
 import static ${package}.constants.Constants.ORIGINAL_ACCEPT_CONTENT_TYPE;
 
 
+#if($interfaceDetails.contains("JSON"))
 import static ${package}.constants.Constants.APPLICATION_JSON;
+#end
 
 #if($interfaceDetails.contains("XML"))
 import static ${package}.constants.Constants.APPLICATION_XML;
@@ -37,18 +44,19 @@ import static ${package}.constants.Constants.APPLICATION_AVRO;
 import org.camelbee.security.routes.utils.JwtAuthorizationUtils;
 import org.camelbee.security.routes.exception.InsufficientPrivilegesException;
 #end
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 #if($interfaceOperations.contains("CRB") || $interfaceOperations.contains("CRO") || $interfaceOperations.contains("GEO") || $interfaceOperations.contains("REO") || $interfaceOperations.contains("UPO"))
 #if($interfaceDetails.contains("JSON"))
 import ${package}.model.api.json.Order;
 #end
 #end
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.apache.camel.Exchange;
 import org.apache.camel.Message;
 import org.apache.camel.builder.RouteBuilder;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 #if($interfaceDetails.contains("PROTO") || $interfaceDetails.contains("AVRO"))
 import org.apache.camel.component.platform.http.PlatformHttpEndpoint;
 #end
@@ -69,8 +77,8 @@ import org.apache.camel.model.rest.RestBindingMode;
   import jakarta.enterprise.context.ApplicationScoped;
 #end
 #if($framework.equals("QUARKUS") && $interfaceDetails.contains("JSON"))
-import org.apache.camel.component.jackson.JacksonDataFormat;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
+import tools.jackson.databind.ObjectMapper;
 #end
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -107,6 +115,9 @@ import jakarta.ws.rs.core.HttpHeaders;
 @Slf4j
 @SuppressWarnings("PMD.TooManyStaticImports")
 public class RestConsumerRoute extends RouteBuilder {
+
+  /** What this service can read and write; the first one is used when the client names none. */
+  private static final List<String> FORMATS = List.of(#if($restFormats != "")$restFormats.substring(2)#end);
 
   final CamelBeeRouteConfigurer camelBeeRouteConfigurer;
   final GenericExceptionHandler genericExceptionHandler;
@@ -719,7 +730,7 @@ public class RestConsumerRoute extends RouteBuilder {
     String contentType = message.getHeader(CONTENT_TYPE, String.class);
 
     if (contentType == null){
-      contentType = APPLICATION_JSON;
+      contentType = FORMATS.get(0);
     }
 
     exchange.setProperty(ORIGINAL_CONTENT_TYPE, contentType);
@@ -733,11 +744,24 @@ public class RestConsumerRoute extends RouteBuilder {
     String acceptHeader = message.getHeader(HttpHeaders.ACCEPT, String.class);
 
     // If Accept header is missing, use Content-Type instead
-    if (acceptHeader == null || acceptHeader.isEmpty() || "*/*".equals(acceptHeader)) {
-      exchange.setProperty(ORIGINAL_ACCEPT_CONTENT_TYPE, contentType);
-    } else {
-      exchange.setProperty(ORIGINAL_ACCEPT_CONTENT_TYPE, acceptHeader);
-    }
+    exchange.setProperty(ORIGINAL_ACCEPT_CONTENT_TYPE, responseFormat(
+        acceptHeader == null || acceptHeader.isEmpty() ? "*/*" : acceptHeader, contentType));
+  }
+
+  /**
+   * Chooses the one format of the response: the first one of the Accept header that this service has.
+   *
+   * @param accept      The Accept header, which can hold more than one format
+   * @param contentType The format of the request, used when the client accepts everything
+   */
+  private static String responseFormat(String accept, String contentType) {
+    return FORMATS.stream().filter(accept::contains).min(Comparator.comparingInt(accept::indexOf))
+        .orElseGet(() -> {
+          if (FORMATS.size() > 1 && !accept.contains("*/*") && !accept.contains("application/*")) {
+            return accept;
+          }
+          return FORMATS.stream().filter(contentType::contains).findFirst().orElse(FORMATS.get(0));
+        });
   }
 
   /**

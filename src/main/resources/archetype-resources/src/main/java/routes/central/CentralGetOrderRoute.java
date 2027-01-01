@@ -12,10 +12,10 @@ import ${package}.utils.ValidationUtils;
 import org.springframework.stereotype.Component;
 #elseif( $framework.equals("QUARKUS"))
 import jakarta.enterprise.context.ApplicationScoped;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 #end
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import ${package}.constants.Constants;
 import ${package}.exception.GenericExceptionHandler;
 import org.camelbee.config.CamelBeeRouteConfigurer;

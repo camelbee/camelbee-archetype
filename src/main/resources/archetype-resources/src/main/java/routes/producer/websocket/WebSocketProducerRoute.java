@@ -15,10 +15,10 @@ package ${package}.routes.producer.websocket;
   import org.springframework.stereotype.Component;
 #elseif( $framework.equals("QUARKUS"))
   import jakarta.enterprise.context.ApplicationScoped;
-  import org.apache.camel.component.jackson.JacksonDataFormat;
+  import org.apache.camel.component.jackson3.JacksonDataFormat;
 #end
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 
 {package}.constants.Constants;
 {package}.exception.GenericExceptionHandler;
@@ -33,13 +33,6 @@ import org.apache.camel.dataformat.bindy.csv.BindyCsvDataFormat;
 #end
 #if( $backends.contains("SQL"))
   {package}.mapper.DbOrderExchangeMapper;
-#end
-#if( $backends.contains("SOAP"))
- {package}.mapper.NptmNumberPortingExchangeMapper;
-#end
-#if( $backends.contains("REST"))
-  {package}.mapper.UbuyPsimOrderExchangeMapper;
-  {package}.processor.UbuyHeaderProcessor;
 #end
 
 
@@ -74,9 +67,6 @@ public class WebSocketProducerRoute extends RouteBuilder {
 
   final ObjectMapper objectMapper;
 
-#if( $backends.contains("REST"))
-    final UbuyHeaderProcessor ubuyHeaderProcessor;
-#end
 
 #if( $backends.contains("S3"))
 #if( $framework.equals("SPRINGBOOT"))

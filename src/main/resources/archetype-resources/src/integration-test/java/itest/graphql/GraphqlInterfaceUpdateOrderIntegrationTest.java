@@ -14,8 +14,8 @@ import static org.apache.camel.Exchange.CONTENT_TYPE;
 import static ${package}.constants.Constants.APPLICATION_JSON;
 import static ${package}.utils.testdata.BaseDomainTestDataProducer.*;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
 import ${package}.utils.JsonSerDe;
 
 import ${package}.itest.UpdateOrderIntegrationTest;

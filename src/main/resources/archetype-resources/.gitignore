@@ -33,3 +33,6 @@ build/
 ### VS Code ###
 .vscode/
 
+### CamelBee: the token and password of your own debugger ###
+.camelbee/agent.env
+.camelbee/token

@@ -5,8 +5,8 @@
 #set( $symbol_escape = '\' )
 package ${package}.utils.testdata;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import ${package}.mapper.api.McpOrderMapper;
 import ${package}.mapper.api.McpOrderMapperImpl;
 import ${package}.model.api.mcp.Order;

@@ -13,10 +13,10 @@ import org.apache.camel.builder.RouteBuilder;
 import org.springframework.stereotype.Component;
 #elseif( $framework.equals("QUARKUS"))
 import jakarta.enterprise.context.ApplicationScoped;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 #end
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import ${package}.constants.Constants;
 #if($backendOperations.contains("LSO"))
 import ${package}.mapper.infra.GrpcPurchaseMapper;
@@ -155,6 +155,7 @@ public class GrpcProducerRoute extends RouteBuilder {
 
             e.getIn().setHeader("totalPages", listPurchasesResponse.getTotalPages());
             e.getIn().setHeader("totalPurchases", listPurchasesResponse.getTotalPurchases());
+            e.getIn().setHeader("totalOrders", listPurchasesResponse.getTotalPurchases());
             e.getIn().setBody(grpcPurchaseMapper.protoPurchasesToDomainOrders(listPurchasesResponse.getPurchasesList()));
           })
           .setProperty(Constants.ACTUAL_RESPONSE_BODY, body());

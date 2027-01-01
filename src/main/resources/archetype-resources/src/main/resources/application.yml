@@ -2,6 +2,8 @@
 #parse("/__dbvendor_variables.vm")
 #parse("/__interface_details_operations.vm")
 #parse("/__backend_details_operations.vm")
+#set($interfaceWebsocketDetails = "#getInterfaceDetails('WEBSOCKET')")
+#set($backendCacheDetails = "#getBackendDetails('CACHE')")
 #set( ${symbol_dollar} = '$' )
 
 #
@@ -22,6 +24,8 @@ camelbee:
   tracer-max-messages-count: ${symbol_dollar}{CAMELBEE_TRACER_MAX_MESSAGES_COUNT:10000}
   # maximum characters kept of each traced or logged body, cut after masking; messages in the routes are not affected (0 keeps full bodies)
   tracer-max-body-length: ${symbol_dollar}{CAMELBEE_TRACER_MAX_BODY_LENGTH:100000}
+  # maximum memory for all trace messages together, for example 50MB (0 = no limit); recording stops when it is reached
+  tracer-max-total-size: ${symbol_dollar}{CAMELBEE_TRACER_MAX_TOTAL_SIZE:50MB}
   # when enabled it logs incoming and outgoing messages at external endpoint boundaries (interfaces and backends) with MDC correlation context — internal direct: routes are skipped; disable if you prefer your own logging
   logging-enabled: ${symbol_dollar}{CAMELBEE_LOGGING_ENABLED:true}
   # ═══════════════════════════════════════════════════════════════════
@@ -50,6 +54,22 @@ camelbee:
   # idle window in ms — every request re-issues the token, so an active session never
   # expires and an abandoned one does
   session-timeout: ${symbol_dollar}{CAMELBEE_SESSION_TIMEOUT:120000}
+  # ═══════════════════════════════════════════════════════════════════
+  # AI AGENT (all off by default, for development and test only)
+  # ═══════════════════════════════════════════════════════════════════
+  mcp:
+    # lets an AI agent such as Claude Code use the debugger, at /camelbee/mcp
+    enabled: ${symbol_dollar}{CAMELBEE_MCP_ENABLED:false}
+    # also lets it send test messages to direct: and seda: routes; what the route does really happens
+    trigger-enabled: ${symbol_dollar}{CAMELBEE_MCP_TRIGGER_ENABLED:false}
+    # The token the agent has to send. As the password: never here, but in the environment as
+    # CAMELBEE_MCP_TOKEN. Use a random one of at least 24 characters, such as: openssl rand -hex 24
+    # Without one, a token is generated at every start and written to the log.
+    # token: ${symbol_dollar}{CAMELBEE_MCP_TOKEN:}
+  # shows the code and settings of the routes in the UI; sensitive values are masked
+  code-enabled: ${symbol_dollar}{CAMELBEE_CODE_ENABLED:false}
+  # lets the chat of the UI offer the microphone and reading aloud; each user still switches it on
+  voice-enabled: ${symbol_dollar}{CAMELBEE_VOICE_ENABLED:true}
 #if( $interfacesDetails.contains("OAUTH"))
   # ═══════════════════════════════════════════════════════════════════
   # OAUTH2 / JWT SECURITY CONFIGURATION
@@ -75,6 +95,13 @@ camelbee:
 #if( $interfaces.contains("WEBSOCKET"))
   websocket-server:
     port: ${symbol_dollar}{CAMELBEE_WEBSOCKET_SERVER_PORT:8299}
+    # a regular expression for the Origin of the websites that may open a WebSocket; others get a 403.
+    # .* allows every website: name your own in production, for example https://shop\.example\.com
+    allowed-origin-pattern: "${symbol_dollar}{CAMELBEE_WEBSOCKET_SERVER_ALLOWED_ORIGIN_PATTERN:.*}"
+#if( $interfaceWebsocketDetails.contains("OAUTH"))
+    # seconds a client has to log in, before its connection is closed
+    login-timeout: ${symbol_dollar}{CAMELBEE_WEBSOCKET_SERVER_LOGIN_TIMEOUT:10}
+#end
 #end
 
 server:
@@ -750,7 +777,7 @@ camel:
   # jackson properties
   dataformat:
     jackson:
-      object-mapper: jacksonObjectMapper
+      object-mapper: jacksonJsonMapper
       disable-features: FAIL_ON_EMPTY_BEANS
       pretty-print: true
       include: NON_NULL
@@ -814,13 +841,12 @@ ${serviceName.toLowerCase()}:
 #end
 #if( $backends.contains("CACHE"))
   cache:
-    vendor: $backendsDetails
+    vendor: $backendCacheDetails
 #if( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY"))
     host: ${symbol_dollar}{CACHE_REDIS_HOST:localhost}
     port: ${symbol_dollar}{CACHE_REDIS_PORT:6379}
 #elseif( $backendsDetails.contains("CAFFEINE"))
     max-size: ${symbol_dollar}{CACHE_CAFFEINE_MAX_SIZE:10000}
-    expire-after-write-minutes: ${symbol_dollar}{CACHE_CAFFEINE_EXPIRE_MINUTES:60}
 #elseif( $backendsDetails.contains("INFINISPAN"))
     hosts: ${symbol_dollar}{CACHE_INFINISPAN_HOSTS:localhost:11222}
     username: ${symbol_dollar}{CACHE_INFINISPAN_USERNAME:camelbee}

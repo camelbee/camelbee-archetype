@@ -1,11 +1,11 @@
 package ${package}.exception;
 
 #if( $interfacesDetails.contains("JSON") || $backendsDetails.contains("JSON") || $interfaces.contains("MCP"))
-import com.fasterxml.jackson.core.JsonParseException;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.databind.exc.ValueInstantiationException;
-import com.fasterxml.jackson.databind.JsonMappingException;
+import tools.jackson.core.exc.StreamReadException;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.ValueInstantiationException;
 #end
 #if( $backends.contains("GRPC"))
 import io.grpc.Status;
@@ -79,7 +79,7 @@ public class ErrorMetaResolver {
     }
 
     // JSON Parsing Errors (400)
-    if (cause instanceof JsonParseException) {
+    if (cause instanceof StreamReadException) {
       return ErrorMeta.of("ERROR-JSON-001", "Invalid JSON format in request", ErrorMeta.BAD_REQUEST);
     }
 
@@ -91,7 +91,7 @@ public class ErrorMetaResolver {
       return ErrorMeta.of("ERROR-JSON-003", "Request data does not match expected format", ErrorMeta.BAD_REQUEST);
     }
 
-    if (cause instanceof JsonMappingException) {
+    if (cause instanceof DatabindException) {
       return ErrorMeta.of("ERROR-JSON-004", "Invalid data format in request\"", ErrorMeta.BAD_REQUEST);
     }
 

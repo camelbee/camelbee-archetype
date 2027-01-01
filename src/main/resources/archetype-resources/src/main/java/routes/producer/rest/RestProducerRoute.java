@@ -17,7 +17,7 @@ import org.apache.camel.builder.RouteBuilder;
 import org.springframework.stereotype.Component;
 #elseif( $framework.equals("QUARKUS"))
 import jakarta.enterprise.context.ApplicationScoped;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 #end
 
 #if($backendDetails.contains("JSON"))
@@ -49,7 +49,7 @@ import org.springframework.http.HttpHeaders;
 import jakarta.ws.rs.core.HttpHeaders;
 #end
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import ${package}.constants.Constants;
 import org.camelbee.config.CamelBeeRouteConfigurer;
 import lombok.RequiredArgsConstructor;

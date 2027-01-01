@@ -15,8 +15,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 #if($backendJpaOperations.contains("DEO"))
 import ${package}.model.infra.jpa.${backendJpaVendor.toLowerCase()}.Purchase;
 #end
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import ${package}.utils.JsonSerDe;
 import jakarta.inject.Inject;
 import java.util.Arrays;

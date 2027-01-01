@@ -1,3 +1,4 @@
+#parse("/__ftp_flags_helper.vm")
 #parse("/__docker_compose_helper.vm")
 #if($hasAnyTestContainerDockerService)
 # Include the backend services
@@ -35,6 +36,11 @@ services:
       CAMELBEE_AUTH_ENABLED: ${symbol_dollar}{CAMELBEE_AUTH_ENABLED:-false}
       CAMELBEE_USERNAME: ${symbol_dollar}{CAMELBEE_USERNAME:-camelbee}
       CAMELBEE_PASSWORD: ${symbol_dollar}{CAMELBEE_PASSWORD:-}
+      # AI agent, off unless you set these; it also needs CAMELBEE_AUTH_ENABLED=true to use the UI. See the README.
+      CAMELBEE_MCP_ENABLED: ${symbol_dollar}{CAMELBEE_MCP_ENABLED:-false}
+      CAMELBEE_MCP_TOKEN: ${symbol_dollar}{CAMELBEE_MCP_TOKEN:-}
+      CAMELBEE_MCP_TRIGGER_ENABLED: ${symbol_dollar}{CAMELBEE_MCP_TRIGGER_ENABLED:-false}
+      CAMELBEE_CODE_ENABLED: ${symbol_dollar}{CAMELBEE_CODE_ENABLED:-false}
 #if( $interfaces.contains("SQL") || $backends.contains("SQL") ||  $interfaces.contains("JPA") || $backends.contains("JPA"))
 #if($interfacesDetails.contains("MARIADB") || $backendsDetails.contains("MARIADB"))
       JDBC_MARIADB_URL: jdbc:mariadb://mariadb:3306/CAMELBEE_DATABASE
@@ -46,7 +52,7 @@ services:
       JDBC_POSTGRESQL_URL: jdbc:postgresql://postgresql:5432/CAMELBEE_DATABASE
 #end
 #if($interfacesDetails.contains("MYSQL") || $backendsDetails.contains("MYSQL"))
-      JDBC_MYSQL_URL: jdbc:mysql://mysql:3307/CAMELBEE_DATABASE
+      JDBC_MYSQL_URL: jdbc:mysql://mysql:3306/CAMELBEE_DATABASE
 #end
 #if($interfacesDetails.contains("MSSQL") || $backendsDetails.contains("MSSQL"))
       JDBC_MSSQL_URL: jdbc:sqlserver://mssql:1433;databaseName=CAMELBEE_DATABASE;encrypt=false;ansiWarnings=true
@@ -91,6 +97,53 @@ services:
       MONGODB_URI: mongodb://root:example@mongodb:27017/camelbee?authSource=admin
       MONGODB_DATABASE: camelbee
 #end
+#if($hasFtpInterface || $hasFtpBackend)
+      FTP_HOST: ftp-server
+      FTP_PORT: 21
+      FTP_USERNAME: camelbee
+      FTP_PASSWORD: camelbee
+#end
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+      SFTP_HOST: sftp-server
+      SFTP_PORT: 22
+      SFTP_USERNAME: camelbee
+      SFTP_PASSWORD: camelbee
+#end
+#if( $backends.contains("CACHE"))
+#if( $backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY"))
+      CACHE_REDIS_HOST: cache
+      CACHE_REDIS_PORT: 6379
+#elseif( $backendsDetails.contains("INFINISPAN"))
+      CACHE_INFINISPAN_HOSTS: cache:11222
+      CACHE_INFINISPAN_USERNAME: camelbee
+      CACHE_INFINISPAN_PASSWORD: camelbee
+#end
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT"))
+#if( $backendsDetails.contains("OPENAI"))
+      LANGCHAIN4JAGENT_OPENAI_BASE_URL: http://wiremock:8080/openai/v1
+#elseif( $backendsDetails.contains("ANTHROPIC"))
+      LANGCHAIN4JAGENT_ANTHROPIC_BASE_URL: http://wiremock:8080/anthropic/v1
+#elseif( $backendsDetails.contains("MISTRALAI"))
+      LANGCHAIN4JAGENT_MISTRALAI_BASE_URL: http://wiremock:8080/mistralai/v1
+#elseif( $backendsDetails.contains("OLLAMA"))
+      LANGCHAIN4JAGENT_OLLAMA_BASE_URL: http://ollama:11434
+#end
+#if( $backendsDetails.contains("MCP"))
+      LANGCHAIN4JAGENT_MCP_URL: http://mcp-server:3001/mcp
+#end
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING"))
+#if( $backendsDetails.contains("QDRANT"))
+      LANGCHAIN4JEMBEDDING_QDRANT_HOST: qdrant
+      LANGCHAIN4JEMBEDDING_QDRANT_PORT: 6334
+#elseif( $backendsDetails.contains("WEAVIATE"))
+      LANGCHAIN4JEMBEDDING_WEAVIATE_HOST: weaviate:8080
+#elseif( $backendsDetails.contains("PGVECTOR"))
+      LANGCHAIN4JEMBEDDING_PGVECTOR_HOST: pgvector
+      LANGCHAIN4JEMBEDDING_PGVECTOR_PORT: 5432
+#end
+#end
 #if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
       CASSANDRA_CONTACT_POINTS: cassandra
       CASSANDRA_PORT: 9042
@@ -108,7 +161,7 @@ services:
 #if( $interfaces.contains("SOAP"))
       ORDER_SOAP_URL: /order-soap-service/v1
 #end
-#if( $interfaces.contains("GRPC"))
+#if( $backends.contains("GRPC"))
       BACKEND_GRPC_URL: wiremock:8080
 #end
 #if( $interfacesDetails.contains("OAUTH") || $backendsDetails.contains("OAUTH"))
@@ -119,6 +172,9 @@ services:
 #if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
       # Kafka
       KAFKA_URL: broker:29092
+#if( $interfacesDetails.contains("SCHEMAREGISTRY") || $backendsDetails.contains("SCHEMAREGISTRY"))
+      KAFKA_SCHEMA_REGISTRY_URL: http://schema-registry:8080/apis/registry/v2
+#end
 #end
       CAMEL_THREADS_VIRTUAL_ENABLED: "true"
       QUARKUS_HTTP_HOST: 0.0.0.0
@@ -129,7 +185,7 @@ services:
       keycloak:
         condition: service_started
 #end
-#if( $backends.contains("REST") || $backends.contains("SOAP") || $backends.contains("GRPC"))
+#if( $backends.contains("REST") || $backends.contains("SOAP") || $backends.contains("GRPC") || ($backends.contains("LANGCHAIN4JAGENT") && ($backendsDetails.contains("OPENAI") || $backendsDetails.contains("ANTHROPIC") || $backendsDetails.contains("MISTRALAI"))))
       wiremock:
         condition: service_started
 #end
@@ -146,7 +202,7 @@ services:
       flyway-oracle:
         condition: service_completed_successfully
 #end
-#if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("MARIADB"))
+#if($interfacesDetails.contains("POSTGRESQL") || $backendsDetails.contains("POSTGRESQL"))
       postgresql:
         condition: service_healthy
       flyway-postgresql:
@@ -182,6 +238,10 @@ services:
 #if( $interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
       broker:
         condition: service_healthy
+#if( $interfacesDetails.contains("SCHEMAREGISTRY") || $backendsDetails.contains("SCHEMAREGISTRY"))
+      schema-registry:
+        condition: service_healthy
+#end
 #end
 #if( $interfaces.contains("MQTT") || $backends.contains("MQTT"))
       mosquitto:
@@ -191,7 +251,7 @@ services:
       rabbitmq:
         condition: service_started
 #end
-#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB"))
+#if( $interfaces.contains("AWSSQS") || $backends.contains("AWSSQS") || $interfaces.contains("AWSDYNAMODB") || $backends.contains("AWSDYNAMODB") || $interfaces.contains("AWSS3") || $backends.contains("AWSS3") || $backends.contains("AWSSNS"))
       localstack:
         condition: service_started
 #end
@@ -199,9 +259,43 @@ services:
       mongodb:
         condition: service_started
 #end
+#if( $backends.contains("CACHE") && !$backendsDetails.contains("CAFFEINE"))
+      cache:
+        condition: service_started
+#end
 #if( $interfaces.contains("CASSANDRA") || $backends.contains("CASSANDRA"))
       cassandra-init:
         condition: service_completed_successfully
+#end
+#if($hasFtpInterface || $hasFtpBackend)
+      ftp-server:
+        condition: service_healthy
+#end
+#if( $interfaces.contains("SFTP") || $backends.contains("SFTP"))
+      sftp-server:
+        condition: service_healthy
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("OLLAMA"))
+      ollama:
+        condition: service_healthy
+#end
+#if( $backends.contains("LANGCHAIN4JAGENT") && $backendsDetails.contains("MCP"))
+      mcp-server:
+        condition: service_healthy
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("QDRANT"))
+      qdrant-init:
+        condition: service_completed_successfully
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("WEAVIATE"))
+      weaviate:
+        condition: service_started
+      weaviate-init:
+        condition: service_completed_successfully
+#end
+#if( $backends.contains("LANGCHAIN4JEMBEDDING") && $backendsDetails.contains("PGVECTOR"))
+      pgvector:
+        condition: service_healthy
 #end
 #end
     deploy:

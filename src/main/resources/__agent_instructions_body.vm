@@ -136,12 +136,16 @@ docker compose logs ${artifactId} 2>&1 | grep "Generated password"   # dockerize
 
 The user name is `camelbee`. To pin a password instead of reading a new one after every restart, `export CAMELBEE_PASSWORD=…` — `docker-compose.yml` passes it through. **Never hard-code a password into `application.yml`, and never turn `camelbee.auth-enabled` off there to get past a prompt** — that file ships, so both changes would follow the service into every environment. For a host-run app use `-Dcamelbee.auth-enabled=false` or `CAMELBEE_AUTH_ENABLED=false` for that run instead. See `observability-patterns` for the full property table and the multi-replica caveat.
 
+#if($showAnyAI)
+**You can use the debugger yourself.** The MCP server `camelbee-debugger` lets you read the recorded messages, show things in the UI, give the developer a tutorial (`start_tutorial`) and lead them through a review (`start_review`). It is off until somebody turns it on#if($showSlashCommands || $showCodex): the `cb-connect` skill or command does that and connects you#end. It is for development and test (SIT, UAT), **never for production**: do not set `CAMELBEE_MCP_ENABLED` or `camelbee.mcp.enabled` to true in a file that ships.
+
+#end
 $h2 CamelBee MCP Server
 
-This project includes a `.mcp.json` file that registers the **CamelBee Generator** MCP server at `http://localhost:8090/mcp`. The generator is open source ([camelbee/camelbee-generator](https://github.com/camelbee/camelbee-generator)) and runs on your own machine — no account or API key is needed. To use it:
+This project registers the **CamelBee Generator** MCP server at `http://localhost:8090/mcp`. The generator is open source ([camelbee/camelbee-generator](https://github.com/camelbee/camelbee-generator)) and runs on your own machine — no account or API key is needed. To use it:
 
 1. Start the generator locally — see the Quick Start in the [camelbee-generator README](https://github.com/camelbee/camelbee-generator)
-2. If you run it on a different host or port, update the `url` in #if($showCursor && ($showClaude || $showOpencode))`.mcp.json` (Claude Code / OpenCode) or `.cursor/mcp.json` (Cursor)#elseif($showCursor)`.cursor/mcp.json`#{else}`.mcp.json`#end.
+2. If you run it on a different host or port, update the `url` in the MCP config of your tool (see the table under "Detailed Standards").
 
 Once configured, you can use the MCP server to **generate reference microservices on-demand**.
 
@@ -556,10 +560,10 @@ Detailed rules load automatically when you work on matching files. The same cont
 | Cursor | `AGENTS.md` | `.cursor/rules/*.mdc` | `.cursor/commands/*.md` | `.cursor/mcp.json` |
 #end
 #if($showOpencode)
-| OpenCode | `AGENTS.md` | — (reads AGENTS.md only) | `.opencode/command/*.md` | `.mcp.json` |
+| OpenCode | `AGENTS.md` | — (reads AGENTS.md only) | `.opencode/command/*.md` | `opencode.json` |
 #end
 #if($showCodex)
-| Codex CLI | `AGENTS.md` | — | — (prompts are user-level) | user-level config |
+| Codex CLI | `AGENTS.md` | — | `.agents/skills/cb-connect/SKILL.md` | `.codex/config.toml` |
 #end
 #if($showCopilot)
 | GitHub Copilot | `.github/copilot-instructions.md` | `.github/instructions/*.md` | — | via VS Code settings |
@@ -591,6 +595,7 @@ Skills / slash commands (same body, one copy per tool that reads them#if($showCl
 - `/cb-review` — code review of pending changes
 - `/cb-run-tests` — run unit / integration / black-box tests
 - `/cb-coverage` — coverage report
+- `/cb-connect` — start the service and connect yourself to the CamelBee debugger, for chat, a tutorial or a guided review
 - `/cb-debug` — trigger a traced request through the CamelBee debugger UI
 #{else}
 This generation ships no slash-command surface, so the workflows above are documented in `README.md`

@@ -31,8 +31,8 @@ import org.springframework.stereotype.Component;
 #elseif( $framework.equals("QUARKUS"))
 import jakarta.enterprise.context.ApplicationScoped;
 #if($backendOperations.contains("CRO") || $backendOperations.contains("REO") || $backendOperations.contains("UPO"))
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import tools.jackson.databind.ObjectMapper;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 #end
 #end
 

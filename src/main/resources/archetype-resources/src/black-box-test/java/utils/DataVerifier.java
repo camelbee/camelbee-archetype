@@ -583,7 +583,7 @@ public class DataVerifier implements AutoCloseable {
     try {
       String body = qdrantHttp("POST", "/collections/" + QDRANT_COLLECTION + "/points/count",
           "{\"exact\":true}");
-      return new com.fasterxml.jackson.databind.ObjectMapper().readTree(body)
+      return new tools.jackson.databind.ObjectMapper().readTree(body)
           .path("result").path("count").asInt();
     } catch (Exception e) {
       throw new RuntimeException(e);
@@ -595,7 +595,7 @@ public class DataVerifier implements AutoCloseable {
       // langchain4j's Qdrant store writes metadata entries as payload fields (key as-is)
       String body = qdrantHttp("POST", "/collections/" + QDRANT_COLLECTION + "/points/count",
           "{\"exact\":true,\"filter\":{\"must\":[{\"key\":\"orderId\",\"match\":{\"value\":\"" + orderId + "\"}}]}}");
-      return new com.fasterxml.jackson.databind.ObjectMapper().readTree(body)
+      return new tools.jackson.databind.ObjectMapper().readTree(body)
           .path("result").path("count").asInt();
     } catch (Exception e) {
       throw new RuntimeException(e);
@@ -650,7 +650,7 @@ public class DataVerifier implements AutoCloseable {
           .GET()
           .build();
       String body = client.send(request, java.net.http.HttpResponse.BodyHandlers.ofString()).body();
-      return new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("objects").size();
+      return new tools.jackson.databind.ObjectMapper().readTree(body).path("objects").size();
     } catch (Exception e) {
       throw new RuntimeException(e);
     }
@@ -666,8 +666,8 @@ public class DataVerifier implements AutoCloseable {
       String body = client.send(request, java.net.http.HttpResponse.BodyHandlers.ofString()).body();
       // pragmatic: count objects whose serialized properties mention the orderId value
       int count = 0;
-      for (com.fasterxml.jackson.databind.JsonNode obj
-          : new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("objects")) {
+      for (tools.jackson.databind.JsonNode obj
+          : new tools.jackson.databind.ObjectMapper().readTree(body).path("objects")) {
         if (obj.path("properties").toString().contains("\"" + orderId + "\"")) {
           count++;
         }

@@ -14,7 +14,7 @@ import static org.awaitility.Awaitility.await;
 import static ${package}.utils.testdata.BaseDomainTestDataProducer.*;
 
 #if($interfaceWebsocketDetails.contains("JSON"))
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import ${package}.model.api.json.OrderEvent;
 import ${package}.utils.JsonSerDe;
 #end

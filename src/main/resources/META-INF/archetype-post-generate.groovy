@@ -792,6 +792,17 @@ if(!interfacesTechDetails.contains("OAUTH") && !backendsTechDetails.contains("OA
 
 
 // HANDLE BLACK-BOX TEST CLEANUP - START
+// The login test of the WebSocket interface is only for a WebSocket that has a login
+def webSocketIndex = interfacesList.findIndexOf { it == "WEBSOCKET" }
+if (webSocketIndex < 0 || !interfacesDetailsList[webSocketIndex].contains("OAUTH")) {
+  Files.deleteIfExists(projectPath.resolve("src/black-box-test/java/" + packagePath + "/bbtest/websocket/WebSocketInterfaceLoginBlackBoxTest.java"))
+}
+
+// The load tests of the WebSocket interface send a JSON order to create
+if (webSocketIndex >= 0 && !(interfacesDetailsList[webSocketIndex].contains("JSON") && interfacesOperationsList[webSocketIndex].contains("CRO"))) {
+  projectPath.resolve("docs/k6/websocket").toFile().deleteDir()
+}
+
 // Remove black-box test directories for interfaces that are not selected
 def bbtestInterfaces = [
   "REST": "rest", "SOAP": "soap", "GRAPHQL": "graphql", "MCP": "mcp",
@@ -1214,12 +1225,13 @@ if((!interfacesTech.contains("MONGODB") && !backendsTech.contains("MONGODB")) ||
   Files.deleteIfExists projectPath.resolve("src/main/java/" + packagePath + "/config/MongoConfig.java")
 }
 
-// KafkaSchemaRegistryConfig is only needed for Quarkus + Kafka + SR — it programmatically
+// KafkaSchemaRegistryConfig is only needed for Kafka + SR. On Quarkus it programmatically
 // configures the Camel Kafka component with apicurio.* additional properties because
-// Quarkus YAML can't bind dot-keyed Map entries that Camel parses as OGNL paths.
+// Quarkus YAML can't bind dot-keyed Map entries that Camel parses as OGNL paths. On Spring Boot
+// it lets Avro load the generated record classes.
 boolean usesKafkaSr = (interfacesTechDetails.contains("SCHEMAREGISTRY") || backendsTechDetails.contains("SCHEMAREGISTRY")) &&
                      (interfacesTech.contains("KAFKA") || backendsTech.contains("KAFKA"))
-if(!usesKafkaSr || framework == null || !framework.equals("QUARKUS")) {
+if(!usesKafkaSr) {
   Files.deleteIfExists projectPath.resolve("src/main/java/" + packagePath + "/config/KafkaSchemaRegistryConfig.java")
 }
 
@@ -1796,13 +1808,15 @@ def skillRefFor = { String name, String preferred ->
   if (wants("opencode")) { return ".opencode/command/${name}.md" }
   return "README.md"
 }
-// The MCP registration file is per-tool too: Claude Code and OpenCode read the root
-// `.mcp.json`, Cursor reads `.cursor/mcp.json`, and the aiTools filter below deletes the root
-// one whenever neither claude nor opencode is selected. A Cursor copy inheriting the literal
+// The MCP registration file is per-tool too: Claude Code reads the root `.mcp.json`, OpenCode
+// `opencode.json` and Cursor `.cursor/mcp.json`, and the aiTools filter below deletes the files
+// of the tools that are not selected. A Cursor copy inheriting the literal
 // `.mcp.json` from a Claude source therefore cites a file that generation removed.
 def mcpRefFor = { String preferred ->
   if (preferred == "cursor" && wants("cursor")) { return ".cursor/mcp.json" }
-  if (wants("claude") || wants("opencode")) { return ".mcp.json" }
+  if (preferred == "opencode" && wants("opencode")) { return "opencode.json" }
+  if (wants("claude")) { return ".mcp.json" }
+  if (wants("opencode")) { return "opencode.json" }
   if (wants("cursor")) { return ".cursor/mcp.json" }
   return ".mcp.json"
 }
@@ -1949,6 +1963,17 @@ ${commandBody}"""
 generateFlatCommands(projectPath.resolve(".opencode/command").toFile(), "opencode", "OpenCode")
 generateFlatCommands(projectPath.resolve(".cursor/commands").toFile(), "cursor", "Cursor")
 
+// Codex has skills, but does not fill in $ARGUMENTS, so it only gets the one that works without.
+def connectSkill = claudeSkillsDir.toPath().resolve("cb-connect/SKILL.md")
+if (Files.exists(connectSkill)) {
+  def codexSkill = projectPath.resolve(".agents/skills/cb-connect/SKILL.md")
+  Files.createDirectories(codexSkill.getParent())
+  codexSkill.toFile().text = connectSkill.toFile().text
+      .replaceAll(/(?m)^argument-hint:.*\r?\n/, "")
+      .replace('CamelBee Connect: $ARGUMENTS', 'CamelBee Connect')
+      .replace('With the argument `tutorial` or `review`,', 'When they asked for a tutorial or a review,')
+}
+
 // ---------------------------------------------------------------------------
 // Filter AI-assistant files based on the `aiTools` property.
 // Default "all" = keep everything. "none" = strip everything. Otherwise,
@@ -1971,6 +1996,10 @@ if (wantNone) {
   deleteIfExists(projectPath.resolve(".claude"))
   deleteIfExists(projectPath.resolve(".cursor"))
   deleteIfExists(projectPath.resolve(".opencode"))
+  deleteIfExists(projectPath.resolve("opencode.json"))
+  deleteIfExists(projectPath.resolve(".codex"))
+  deleteIfExists(projectPath.resolve(".agents"))
+  deleteIfExists(projectPath.resolve(".camelbee"))
   deleteIfExists(projectPath.resolve(".github/copilot-instructions.md"))
   deleteIfExists(projectPath.resolve("CLAUDE.md"))
   deleteIfExists(projectPath.resolve("AGENTS.md"))
@@ -1982,10 +2011,7 @@ if (wantNone) {
   if (!wants("claude")) {
     deleteIfExists(projectPath.resolve(".claude"))
     deleteIfExists(projectPath.resolve("CLAUDE.md"))
-    // .mcp.json is also read by OpenCode; only delete if neither claude nor opencode wants it
-    if (!wants("opencode")) {
-      deleteIfExists(projectPath.resolve(".mcp.json"))
-    }
+    deleteIfExists(projectPath.resolve(".mcp.json"))
   }
 
   // Cursor — .cursor/ (rules + mcp.json)
@@ -1993,12 +2019,16 @@ if (wantNone) {
     deleteIfExists(projectPath.resolve(".cursor"))
   }
 
-  // OpenCode — .opencode/ commands + .mcp.json (shared with claude)
+  // OpenCode — .opencode/ commands + opencode.json (it does not read .mcp.json)
   if (!wants("opencode")) {
     deleteIfExists(projectPath.resolve(".opencode"))
-    if (!wants("claude")) {
-      deleteIfExists(projectPath.resolve(".mcp.json"))
-    }
+    deleteIfExists(projectPath.resolve("opencode.json"))
+  }
+
+  // Codex — .codex/config.toml + .agents/skills
+  if (!wants("codex")) {
+    deleteIfExists(projectPath.resolve(".codex"))
+    deleteIfExists(projectPath.resolve(".agents"))
   }
 
   // GitHub Copilot — .github/copilot-instructions.md

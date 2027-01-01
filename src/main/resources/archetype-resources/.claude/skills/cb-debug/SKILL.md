@@ -179,6 +179,7 @@ camelbee:
   tracer-max-idle-time: 60000   ${symbol_pound} Idle timeout (ms)
   tracer-max-messages-count: 10000  ${symbol_pound} Message buffer size
   tracer-max-body-length: 100000  ${symbol_pound} Characters kept of each traced or logged body (0 = all)
+  tracer-max-total-size: 50MB   ${symbol_pound} Memory for all traced messages together (0 = no limit)
   auth-enabled: true            ${symbol_pound} UI + REST API require a login
   username: camelbee            ${symbol_pound} Login name (not a secret)
   ${symbol_pound} password:                    Intentionally unset — generated per start and logged
@@ -285,8 +286,17 @@ one-liner. The developer can watch the route topology light up in the debugger U
 #if($interfaces.contains("AWSS3"))
 | AWS S3 | `docker compose exec localstack awslocal s3 cp test-data.json s3://${serviceName.toLowerCase()}-northbound-events-bucket/json/` |
 #end
+#set($webSocketDetails = "#getInterfaceDetails('WEBSOCKET')")
+#set($webSocketLogin = "")
+#if($webSocketDetails.contains("OAUTH"))
+#set($webSocketLogin = ", send `Bearer <access token>` first, wait for `connected.`")
+#end
 #if($interfaces.contains("WEBSOCKET"))
-| WebSocket | Connect via `wscat -c ws://localhost:8299/orders` and send a message |
+#if($framework.equals("QUARKUS"))
+| WebSocket | Connect via `wscat -c ws://localhost:8080/camelbee`$webSocketLogin and send an order event; for Proto and Avro use the `WebSocketClient` of the black-box tests |
+#else
+| WebSocket | Connect via `wscat -c ws://localhost:8299/camelbee`$webSocketLogin and send an order event; for Proto and Avro use the `WebSocketClient` of the black-box tests |
+#end
 #end
 #if($interfaces.contains("SSE"))
 | SSE | Trigger via SSE client or `curl` to the SSE endpoint |

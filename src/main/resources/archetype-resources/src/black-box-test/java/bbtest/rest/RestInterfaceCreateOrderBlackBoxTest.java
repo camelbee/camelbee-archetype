@@ -26,7 +26,7 @@ import static ${package}.constants.Constants.APPLICATION_AVRO;
 #end
 
 #if($interfaceRestDetails.contains("JSON"))
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import ${package}.utils.JsonSerDe;
 #end
 #if($interfaceRestDetails.contains("XML"))

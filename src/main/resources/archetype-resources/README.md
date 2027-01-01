@@ -31,6 +31,7 @@ $h2 Table of Contents
   - [Verify](#verify)
 - [CamelBee Observability](#camelbee-observability)
   - [CamelBee UI login](#camelbee-ui-login)
+  - [Debugging and reviewing with an AI agent](#debugging-and-reviewing-with-an-ai-agent)
 #if($showAnyAI)
 - [AI Assistant Integration](#ai-assistant-integration)
 - [Making This Your Service](#making-this-your-service)
@@ -85,7 +86,7 @@ $h2 Table of Contents
 #end
 #if($interfaces.contains("WEBSOCKET"))
 - [WebSocket Reference](#websocket-reference)
-  - [Endpoints](#endpoints-1)
+  - [Allowed websites](#allowed-websites)
   - [Message Format](#message-format)
 #end
 #if($interfaces.contains("SSE"))
@@ -117,7 +118,6 @@ $h2 Table of Contents
 #if($interfaces.contains("JPA"))
 - [JPA Consumer Reference](#jpa-consumer-reference)
   - [Entity Model](#entity-model)
-  - [Operations](#operations)
 #end
 #if($interfaces.contains("CASSANDRA"))
 - [Cassandra Consumer Reference](#cassandra-consumer-reference)
@@ -589,7 +589,6 @@ The `compose-backends.yml` provides all required infrastructure for local develo
 #end
 #if($interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
 | Kafka | 9092 | Event streaming |
-| Zookeeper | 2181 | Kafka coordination |
 #end
 #if($interfaces.contains("JMS") || $backends.contains("JMS"))
 | Artemis | 61616 | JMS messaging |
@@ -677,6 +676,9 @@ camelbee:
 
   # Maximum characters kept of each traced or logged body, cut after masking (0 keeps it whole)
   tracer-max-body-length: 100000
+
+  # Maximum memory for all traced messages together (0 = no limit)
+  tracer-max-total-size: 50MB
   
   # Logs messages exchanged between endpoints
   logging-enabled: true
@@ -812,6 +814,51 @@ $h4 Worth knowing before you deploy this
 - **To remove the endpoints entirely** in an environment that has no business exposing them, set
   `camelbee.context-enabled=false` (or leave the CamelBee dependency out of the production build).
 
+$h3 Debugging and reviewing with an AI agent
+
+An AI agent such as Claude Code can use the CamelBee debugger of this service. It explains the service to you step by
+step, leads you through a review of the code, and finds out why a request failed. Only for development and test: what the
+agent reads goes to the company behind its AI model.
+
+#if($showSlashCommands || $showCodex)
+Start your agent in the folder of this project and type:
+
+| Agent | Type | The first time |
+|---|---|---|
+#if($showClaude)
+| Claude Code | `/cb-connect` | type `/mcp` and choose **Reconnect** for `camelbee-debugger`, if it asks you to |
+#end
+#if($showOpencode)
+| OpenCode | `/cb-connect` | start `opencode` again when the service runs |
+#end
+#if($showCodex)
+| Codex | `${symbol_dollar}cb-connect` | trust the folder, and start `codex` again when the service runs |
+#end
+#if($showCursor)
+| Cursor | `/cb-connect` | start Cursor from a terminal that has your token; the agent tells you how |
+#end
+
+It starts the service with Docker, connects itself, and gives you the login of the UI. Then open
+http://localhost:8080/camelbee/index.html and click **Chat**, **Tutorial** or **Review**. Claude Code answers in the chat by
+itself; tell another agent "listen to CamelBee" first.
+
+The token and the password are in `.camelbee/agent.env` and `.camelbee/token`. Git ignores these files; don't share them.
+
+**With another agent,** or without the skill:
+#end
+
+```bash
+export CAMELBEE_MCP_TOKEN=${symbol_dollar}(openssl rand -hex 24)
+export CAMELBEE_AUTH_ENABLED=true CAMELBEE_PASSWORD=my-local-secret
+export CAMELBEE_MCP_ENABLED=true CAMELBEE_CODE_ENABLED=true
+docker compose up -d --build
+```
+
+Then connect your agent to the MCP server `http://localhost:8080/camelbee/mcp`, with the header
+`Authorization: Bearer <your token>`. Set `CAMELBEE_MCP_TRIGGER_ENABLED=true` too when it may send test messages to your
+routes. Everything about it is in the
+[CamelBee README](https://github.com/camelbee/camelbee${symbol_pound}debugging-with-an-ai-agent).
+
 #if($showAnyAI)
 $h2 AI Assistant Integration
 
@@ -828,10 +875,10 @@ $h3 Supported AI tools (what this project ships)
 | [Cursor](https://cursor.sh) | `AGENTS.md` | `.cursor/rules/*.mdc` | — | `.cursor/mcp.json` |
 #end
 #if($showOpencode)
-| [OpenCode](https://opencode.ai) | `AGENTS.md` | — | `.opencode/command/*.md` | `.mcp.json` |
+| [OpenCode](https://opencode.ai) | `AGENTS.md` | — | `.opencode/command/*.md` | `opencode.json` |
 #end
 #if($showCodex)
-| [Codex CLI](https://github.com/openai/codex) | `AGENTS.md` | — | — (user-level) | — (user-level) |
+| [Codex CLI](https://github.com/openai/codex) | `AGENTS.md` | — | `.agents/skills/cb-connect` | `.codex/config.toml` |
 #end
 #if($showCopilot)
 | [GitHub Copilot](https://github.com/features/copilot) | `.github/copilot-instructions.md` | — | — | — |
@@ -862,6 +909,7 @@ Shortcuts you can invoke for common tasks. Not required — regular prompting wo
 | `/cb-coverage [level]` | Generate + display JaCoCo coverage report |
 | `/cb-review [file]` | Review code for CamelBee anti-patterns and missing tests |
 | `/cb-debug [interface]` | Trigger a request and verify flow in the CamelBee debugger UI |
+| `/cb-connect [tutorial\|review]` | Start the service and connect your AI agent to the CamelBee UI, for chat, a tutorial or a guided review |
 | `/cb-load-test [protocol]` | Run k6 load tests from `docs/k6/` against the running service |
 #if($framework.equals("QUARKUS"))
 | `/cb-native-build` | Build + run the Quarkus native image; troubleshoot common failures |
@@ -1026,20 +1074,36 @@ $h3 Content Types
 
 $h3 Example Request
 
+#if($interfaceRestOperations.contains("CRO") && $interfaceRestDetails.contains("JSON"))
 ```bash
 #if($interfaceRestDetails.contains("OAUTH"))
 TOKEN="your-jwt-token"
 
-curl -X POST http://localhost:8080/api/orders \
+#end
+curl -X POST http://localhost:8080/camelbee-service/orders \
   -H "Content-Type: application/json" \
+#if($interfaceRestDetails.contains("OAUTH"))
   -H "Authorization: Bearer $TOKEN" \
-  -d '{"id": "ORD-001", "customerId": "CUST-123", "status": "NEW"}'
+#end
+  -d '{"salesChannel": "ONLINE", "status": "Pending", "items": [{"productId": "1000", "productName": "Product1000", "quantity": 1, "price": 10.2}]}'
+```
+#elseif($interfaceRestOperations.contains("LSO") || $interfaceRestOperations.contains("GEO"))
+```bash
+#if($interfaceRestDetails.contains("OAUTH"))
+TOKEN="your-jwt-token"
+
+#end
+#if($interfaceRestOperations.contains("LSO"))
+curl "http://localhost:8080/camelbee-service/orders?salesChannel=ONLINE"#if($interfaceRestDetails.contains("OAUTH")) -H "Authorization: Bearer $TOKEN"#end
+
 #else
-curl -X POST http://localhost:8080/api/orders \
-  -H "Content-Type: application/json" \
-  -d '{"id": "ORD-001", "customerId": "CUST-123", "status": "NEW"}'
+curl http://localhost:8080/camelbee-service/orders/1#if($interfaceRestDetails.contains("OAUTH")) -H "Authorization: Bearer $TOKEN"#end
+
 #end
 ```
+#else
+Ready-made requests for each operation and format are in `src/integration-test/resources/data/inttest/api`.
+#end
 
 $h3 Error Codes
 
@@ -1732,37 +1796,74 @@ $h2 AWS SNS Reference
 
 $h2 WebSocket Reference
 
-**Port:** `8299` (configurable via `camelbee.websocket-server.port`)
+**Port:** `8299` (`camelbee.websocket-server.port`)
 
-**Endpoint:** `ws://localhost:8299`
+**Endpoint:** `ws://localhost:8299/camelbee`
 
 **WebSocket Interface (Consumer) Route:** `src/main/java/${packagePath}/routes/consumer/websocket/WebSocketConsumerRoute.java`
 
-$h3 Endpoints
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+$h3 Login
 
-| Endpoint | Operation |
-|----------|-----------|
+A client needs a Keycloak token, with the roles of the operations it uses. There are two ways to send it:
+
+1. In the header `Authorization: Bearer <token>` of the request that opens the connection.
+2. As the first message, the text `Bearer <token>`. Use this in a browser, which cannot set that header.
+
+Never put the token in the URL: it ends up in logs. The service does not accept it there.
+
+The service answers `connected.` when the login is right. Send your first order event after that answer. It closes the
+connection with code `1008` when the token is wrong or has expired, when a message comes before the login, or when there is no login
+within 10 seconds (`camelbee.websocket-server.login-timeout`). To stay connected longer than one token lasts, send
+`Bearer <new token>` on the same connection before the old one expires.
+
+```javascript
+const socket = new WebSocket('ws://localhost:8299/camelbee');
+socket.onopen = () => socket.send('Bearer ' + accessToken);
+socket.onmessage = (message) => console.log(message.data);
+```
+
+#else
+> **No login.** Anyone who can reach this WebSocket can use it. Keep it on an internal network, or generate the project with
+> `OAUTH_K` for this interface to protect it with Keycloak.
+
+#end
+$h3 Allowed websites
+
+By default, every website may open this WebSocket from the browser of a visitor. Set `CAMELBEE_WEBSOCKET_SERVER_ALLOWED_ORIGIN_PATTERN`
+to a regular expression with your own websites in production, for example `https://shop\.example\.com`. Other websites get a 403.
+Clients that are not a browser usually send no `Origin` header, and are not affected.
+
+$h3 Operations
+
+All operations go over the same connection. The `eventType` of the message says which one it is:
+
+| `eventType` | Operation | Fields it uses |
+|-------------|-----------|----------------|
 #if($interfaceWebsocketOperations.contains("CRO"))
-| `/createorder` | Create order |
+| `CREATEORDER` | Create order | `order` |
 #end
 #if($interfaceWebsocketOperations.contains("CRB"))
-| `/createordersbatch` | Create batch |
+| `CREATEORDERSBATCH` | Create batch | `orders` |
 #end
 #if($interfaceWebsocketOperations.contains("GEO"))
-| `/getorder` | Get order |
+| `GETORDER` | Get order | `id`, `salesChannel` |
 #end
 #if($interfaceWebsocketOperations.contains("LSO"))
-| `/listorders` | List orders |
+| `LISTORDERS` | List orders | `salesChannel`, `page`, `pageSize` |
 #end
 #if($interfaceWebsocketOperations.contains("UPO"))
-| `/updateorder` | Update order |
+| `UPDATEORDER` | Update order | `order` |
 #end
 #if($interfaceWebsocketOperations.contains("REO"))
-| `/replaceorder` | Replace order |
+| `REPLACEORDER` | Replace order | `order` |
 #end
 #if($interfaceWebsocketOperations.contains("DEO"))
-| `/deleteorder` | Delete order |
+| `DELETEORDER` | Delete order | `id`, `salesChannel` |
 #end
+
+Messages of one client are handled at the same time, so the replies can come in another order. Use the `transactionId` of your
+message to find its reply.
 
 $h3 Message Format
 
@@ -2922,6 +3023,12 @@ $h3 Key Environment Variables
 #if($backends.contains("GRPC"))
 | `BACKEND_GRPC_URL` | Backend gRPC URL | `localhost:8091` |
 #end
+#if($interfaces.contains("WEBSOCKET"))
+| `CAMELBEE_WEBSOCKET_SERVER_ALLOWED_ORIGIN_PATTERN` | Regular expression for the websites that may open the WebSocket | `.*` (every website) |
+#if($interfaceWebsocketDetails.contains("OAUTH"))
+| `CAMELBEE_WEBSOCKET_SERVER_LOGIN_TIMEOUT` | Seconds a WebSocket client has to log in | `10` |
+#end
+#end
 #if($interfacesDetails.contains("OAUTH"))
 | `CAMELBEE_SECURITY_JWT_ISSUER` | OAuth2 issuer URI | `http://localhost:8085/realms/camelbee` |
 | `CAMELBEE_SECURITY_JWKS_URL` | JWKS URL | `http://localhost:8085/realms/camelbee/protocol/openid-connect/certs` |
@@ -2930,6 +3037,12 @@ $h3 Key Environment Variables
 | `CAMELBEE_USERNAME` | CamelBee UI login name | `camelbee` |
 | `CAMELBEE_PASSWORD` | CamelBee UI password — unset means one is generated per start and logged | *(generated)* |
 | `CAMELBEE_SESSION_TIMEOUT` | CamelBee UI idle window (ms) | `120000` |
+| `CAMELBEE_TRACER_MAX_TOTAL_SIZE` | Memory for all traced messages together (`0` = no limit) | `50MB` |
+| `CAMELBEE_MCP_ENABLED` | Lets an AI agent use the debugger | `false` |
+| `CAMELBEE_MCP_TOKEN` | Token the agent has to send; unset means one is generated per start and logged | *(generated)* |
+| `CAMELBEE_MCP_TRIGGER_ENABLED` | Lets the agent send test messages to `direct:` and `seda:` routes | `false` |
+| `CAMELBEE_CODE_ENABLED` | Shows the code and settings of the routes in the UI | `false` |
+| `CAMELBEE_VOICE_ENABLED` | Lets the chat offer the microphone and reading aloud | `true` |
 
 $h3 Profiles
 
@@ -3030,7 +3143,7 @@ Pattern: `%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n`
   "message": "Processing order ORD-001",
   "app": "camelbee",
   "environment": "production",
-  "tx_request_uri": "/api/orders",
+  "tx_request_uri": "/camelbee-service/orders",
   "tx_request_body": "{...}",
   "businessTransactionId": "abc-123-def"
 }
@@ -4256,6 +4369,7 @@ camelbee:
   tracer-max-idle-time: 60000   # Idle timeout (ms)
   tracer-max-messages-count: 10000  # Message buffer size
   tracer-max-body-length: 100000  # Characters kept of each traced body (0 = all)
+  tracer-max-total-size: 50MB  # Memory for all traced messages (0 = no limit)
   auth-enabled: true            # UI + REST API require a login
   username: camelbee            # Login name (not a secret)
   # password:                     Intentionally unset — generated per start and logged
@@ -4331,7 +4445,6 @@ docker compose -f src/integration-test/resources/compose-backends.yml down
   #end
   #if($interfaces.contains("KAFKA") || $backends.contains("KAFKA"))
 - Kafka (port 9092)
-- Zookeeper (port 2181)
   #end
   #if($interfaces.contains("JMS") || $backends.contains("JMS"))
 - Artemis (port 61616)

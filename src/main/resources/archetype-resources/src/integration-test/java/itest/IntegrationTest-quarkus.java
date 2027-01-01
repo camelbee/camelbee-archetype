@@ -1,4 +1,6 @@
 #parse("/__dbvendor_variables.vm")
+#parse("/__interface_details_operations.vm")
+#parse("/__interface_details_operations_helper.vm")
 #set( $symbol_pound = '#' )
 #set( $symbol_dollar = '$' )
 #set( $symbol_escape = '\' )
@@ -49,11 +51,13 @@ import org.junit.jupiter.api.TestInstance.Lifecycle;
 #if( $interfaces.contains("GRAPHQL") || $interfaces.contains("MCP") || ($interfaces.contains("KAFKA") && $interfaceKafkaDetails.contains("SCHEMAREGISTRY")) || ($backends.contains("KAFKA") && $backendKafkaDetails.contains("SCHEMAREGISTRY")))
 import java.time.format.DateTimeFormatter;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.OffsetDateTimeSerializer;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.ext.javatime.ser.LocalDateSerializer;
+import tools.jackson.databind.ext.javatime.ser.OffsetDateTimeSerializer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 #end
 #if( $interfaces.contains("MCP"))
 import org.apache.camel.builder.RouteBuilder;
@@ -211,19 +215,28 @@ public abstract class IntegrationTest extends CamelQuarkusTestSupport{
 
 
 #if( $interfaces.contains("WEBSOCKET"))
+    var webSocketUri = "vertx-websocket:localhost:{{quarkus.http.test-port}}/camelbee?consumeAsClient=true&reconnectInitialDelay=1000"
+#if( $interfaceWebsocketDetails.contains("OAUTH"))
+        + "&handshake.Authorization=RAW(Bearer " + obtainAccessToken(CLIENT_ID, CLIENT_SECRET) + ")"
+#end
+        ;
+
     var webSocketClientRouteDefinition = new RouteDefinition();
 
     webSocketClientRouteDefinition.from("direct:testWebSocketOrder")
-        .to("vertx-websocket:localhost:{{quarkus.http.test-port}}/camelbee?consumeAsClient=true");
+        .to(webSocketUri);
 
     modelContext.addRouteDefinition(webSocketClientRouteDefinition);
 
     var webSocketClientConsumerRouteDefinition = new RouteDefinition();
 
-    webSocketClientConsumerRouteDefinition.from("vertx-websocket:localhost:{{quarkus.http.test-port}}/camelbee?consumeAsClient=true")
+    webSocketClientConsumerRouteDefinition.from(webSocketUri)
         .to("mock:captureWebSocketClient");
 
+    // the answer to the connection must not be taken for the reply to the first test
+    captureWebSocketClient.expectedMinimumMessageCount(1);
     modelContext.addRouteDefinition(webSocketClientConsumerRouteDefinition);
+    captureWebSocketClient.assertIsSatisfied(15_000);
 #end
 
 #if($backends.contains("CASSANDRA"))
@@ -284,7 +297,14 @@ public abstract class IntegrationTest extends CamelQuarkusTestSupport{
     var routeCacheClear = new RouteDefinition();
     routeCacheClear.from("direct:clearCache")
 #if($backendsDetails.contains("REDIS") || $backendsDetails.contains("VALKEY"))
-        .toD("spring-redis://{{${serviceName.toLowerCase()}.cache.host}}:{{${serviceName.toLowerCase()}.cache.port}}?command=FLUSHDB&redisTemplate=${symbol_pound}stringRedisTemplate");
+        // Camel's spring-redis component refuses FLUSHDB and FLUSHALL since 4.24, so the template does it.
+        .process(exchange -> exchange.getContext().getRegistry()
+            .lookupByNameAndType("stringRedisTemplate",
+                org.springframework.data.redis.core.StringRedisTemplate.class)
+            .execute((org.springframework.data.redis.core.RedisCallback<Object>) connection -> {
+              connection.serverCommands().flushDb();
+              return null;
+            }));
 #elseif($backendsDetails.contains("CAFFEINE"))
         .toD("caffeine-cache://${serviceName.toLowerCase()}-purchases?action=INVALIDATE_ALL&createCacheIfNotExist=true&maximumSize={{${serviceName.toLowerCase()}.cache.max-size:10000}}");
 #elseif($backendsDetails.contains("INFINISPAN"))
@@ -571,7 +591,7 @@ public abstract class IntegrationTest extends CamelQuarkusTestSupport{
 
     // Read seed data from JSON file
     String json = readResource("/backend/awsdynamodb/reset-awsdynamodb.json");
-    java.util.Map<String, Object> data = new com.fasterxml.jackson.databind.ObjectMapper().readValue(json, java.util.Map.class);
+    java.util.Map<String, Object> data = new tools.jackson.databind.ObjectMapper().readValue(json, java.util.Map.class);
 
     // Insert purchases with embedded items
     List<java.util.Map<String, Object>> purchases = (List<java.util.Map<String, Object>>) data.get("purchases");
@@ -979,24 +999,15 @@ public abstract class IntegrationTest extends CamelQuarkusTestSupport{
 
   #if( $interfaces.contains("GRAPHQL") || $interfaces.contains("MCP") || ($interfaces.contains("KAFKA") && $interfaceKafkaDetails.contains("SCHEMAREGISTRY")) || ($backends.contains("KAFKA") && $backendKafkaDetails.contains("SCHEMAREGISTRY")))
   private static ObjectMapper createObjectMapper() {
-    ObjectMapper mapper = new ObjectMapper();
-
-    JavaTimeModule javaTimeModule = new JavaTimeModule();
-    javaTimeModule.addSerializer(
-        java.time.LocalDate.class,
-        new LocalDateSerializer(DateTimeFormatter.ISO_DATE)
-    );
-    javaTimeModule.addSerializer(
-        java.time.OffsetDateTime.class,
-        OffsetDateTimeSerializer.INSTANCE
-    );
-
-    mapper.registerModule(javaTimeModule);
-    mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    mapper.enable(SerializationFeature.INDENT_OUTPUT);
-    mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
-
-    return mapper;
+    return JsonMapper.builder()
+        // Dates as "YYYY-MM-DD" and ISO-8601 with timezone offset
+        .addModule(new SimpleModule()
+            .addSerializer(java.time.LocalDate.class, new LocalDateSerializer(DateTimeFormatter.ISO_DATE))
+            .addSerializer(java.time.OffsetDateTime.class, OffsetDateTimeSerializer.INSTANCE))
+        .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+        .enable(SerializationFeature.INDENT_OUTPUT)
+        .changeDefaultPropertyInclusion(inclusion -> inclusion.withValueInclusion(JsonInclude.Include.NON_NULL))
+        .build();
   }
 
   protected ObjectMapper getObjectMapper() {

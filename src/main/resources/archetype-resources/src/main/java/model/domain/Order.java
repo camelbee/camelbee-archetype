@@ -71,11 +71,6 @@ public class Order {
       return value;
     }
 
-    @Override
-    public String toString() {
-      return String.valueOf(value);
-    }
-
     /**
      * StatusEnum.
      *

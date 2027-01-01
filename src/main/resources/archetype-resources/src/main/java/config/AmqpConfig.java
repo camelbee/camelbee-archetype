@@ -51,7 +51,7 @@ public class AmqpConfig {
   private String amqpPassword;
 
   /**
-   * Initialize AMQPComponent with the qpid.jms.JmsConnectionFactory
+   * Initialize AMQPComponent with the qpid.jms.JmsConnectionFactory.
    *
    * @param camelContext The camelContext.
    * @return AMQPComponent.

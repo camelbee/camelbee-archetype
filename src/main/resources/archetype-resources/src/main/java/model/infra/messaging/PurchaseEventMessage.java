@@ -54,11 +54,6 @@ public class PurchaseEventMessage {
       return value;
     }
 
-    @Override
-    public String toString() {
-      return String.valueOf(value);
-    }
-
     /**
      * EventTypeEnum.
      *

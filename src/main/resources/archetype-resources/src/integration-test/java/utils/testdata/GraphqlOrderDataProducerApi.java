@@ -5,7 +5,7 @@
 #set( $symbol_escape = '\' )
 package ${package}.utils.testdata;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import ${package}.mapper.api.GraphqlOrderMapper;
 import ${package}.mapper.api.GraphqlOrderMapperImpl;
 import ${package}.model.api.graphql.Order;
@@ -142,8 +142,7 @@ public class GraphqlOrderDataProducerApi {
 
       try {
         ObjectMapper prettyMapper = new ObjectMapper();
-        prettyMapper.enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
-        String jsonContent = prettyMapper.writeValueAsString(graphqlRequest);
+        String jsonContent = prettyMapper.writerWithDefaultPrettyPrinter().writeValueAsString(graphqlRequest);
         writeMutationToFile("getorder", s.getName(), jsonContent);
       } catch (Exception e) {
         throw new RuntimeException("Error creating GraphQL JSON", e);
@@ -200,8 +199,7 @@ public class GraphqlOrderDataProducerApi {
 
       try {
         ObjectMapper prettyMapper = new ObjectMapper();
-        prettyMapper.enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
-        String jsonContent = prettyMapper.writeValueAsString(graphqlRequest);
+        String jsonContent = prettyMapper.writerWithDefaultPrettyPrinter().writeValueAsString(graphqlRequest);
         writeMutationToFile("listorders", s.getName(), jsonContent);
       } catch (Exception e) {
         throw new RuntimeException("Error creating GraphQL JSON", e);
@@ -226,7 +224,6 @@ public class GraphqlOrderDataProducerApi {
     private static final ObjectMapper mapper = new ObjectMapper();
 
     static {
-      mapper.enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
     }
 
 #if($interfaceGraphqlOperations.contains("CRO"))
@@ -258,7 +255,7 @@ public class GraphqlOrderDataProducerApi {
       graphqlRequest.put("variables", variables);
 
       try {
-        return mapper.writeValueAsString(graphqlRequest);
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(graphqlRequest);
       } catch (Exception e) {
         throw new RuntimeException("Error creating GraphQL JSON", e);
       }
@@ -294,7 +291,7 @@ public class GraphqlOrderDataProducerApi {
       graphqlRequest.put("variables", variables);
 
       try {
-        return mapper.writeValueAsString(graphqlRequest);
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(graphqlRequest);
       } catch (Exception e) {
         throw new RuntimeException("Error creating GraphQL JSON", e);
       }
@@ -318,7 +315,7 @@ public class GraphqlOrderDataProducerApi {
       graphqlRequest.put("variables", variables);
 
       try {
-        return mapper.writeValueAsString(graphqlRequest);
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(graphqlRequest);
       } catch (Exception e) {
         throw new RuntimeException("Error creating GraphQL JSON", e);
       }
@@ -355,7 +352,7 @@ public class GraphqlOrderDataProducerApi {
       graphqlRequest.put("variables", variables);
 
       try {
-        return mapper.writeValueAsString(graphqlRequest);
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(graphqlRequest);
       } catch (Exception e) {
         throw new RuntimeException("Error creating GraphQL JSON", e);
       }
@@ -392,7 +389,7 @@ public class GraphqlOrderDataProducerApi {
       graphqlRequest.put("variables", variables);
 
       try {
-        return mapper.writeValueAsString(graphqlRequest);
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(graphqlRequest);
       } catch (Exception e) {
         throw new RuntimeException("Error creating GraphQL JSON", e);
       }

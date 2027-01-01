@@ -2,6 +2,7 @@
   "realm": "camelbee",
   "enabled": true,
   "sslRequired": "none",
+  "accessTokenLifespan": 14400,
   "clients": [
     {
       "clientId": "camelbee-app",
@@ -24,6 +25,24 @@
       ],
       "optionalClientScopes": [
         "microprofile-jwt"
+      ]
+    },
+    {
+      "clientId": "camelbee-app-noroles",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "camelbee-secret",
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": false,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "redirectUris": [],
+      "defaultClientScopes": [
+        "roles",
+        "camelbee-audience",
+        "camelbee-scope"
       ]
     }
   ],

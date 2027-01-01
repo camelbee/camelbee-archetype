@@ -13,7 +13,7 @@ import static org.apache.camel.Exchange.CONTENT_TYPE;
 import static ${package}.utils.testdata.BaseDomainTestDataProducer.*;
 
 #if($interfaceAwssqsDetails.contains("JSON"))
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import ${package}.model.api.json.OrderEvent;
 import ${package}.utils.JsonSerDe;
 #end

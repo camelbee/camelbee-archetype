@@ -4,12 +4,14 @@
 package ${package}.utils;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
-import com.fasterxml.jackson.datatype.jsr310.ser.OffsetDateTimeSerializer;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.ext.javatime.ser.LocalDateSerializer;
+import tools.jackson.databind.ext.javatime.ser.OffsetDateTimeSerializer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -32,29 +34,15 @@ public class JsonSerDe<T> {
       throw new IllegalArgumentException("Type reference cannot be null");
     }
     this.typeReference = typeReference;
-    this.objectMapper = new ObjectMapper();
-
-    // Register JavaTimeModule with custom serializers
-    JavaTimeModule javaTimeModule = new JavaTimeModule();
-    javaTimeModule.addSerializer(
-        java.time.LocalDate.class,
-        new LocalDateSerializer(DateTimeFormatter.ISO_DATE) // "YYYY-MM-DD"
-    );
-    javaTimeModule.addSerializer(
-        java.time.OffsetDateTime.class,
-        OffsetDateTimeSerializer.INSTANCE // ISO-8601 with timezone offset
-    );
-
-    this.objectMapper.registerModule(javaTimeModule);
-
-    // Write dates as ISO-8601 strings
-    this.objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-
-    // Enable pretty printing
-    this.objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-
-    // Don't render null values
-    this.objectMapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+    this.objectMapper = JsonMapper.builder()
+        // Dates as "YYYY-MM-DD" and ISO-8601 with timezone offset
+        .addModule(new SimpleModule()
+            .addSerializer(java.time.LocalDate.class, new LocalDateSerializer(DateTimeFormatter.ISO_DATE))
+            .addSerializer(java.time.OffsetDateTime.class, OffsetDateTimeSerializer.INSTANCE))
+        .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+        .enable(SerializationFeature.INDENT_OUTPUT)
+        .changeDefaultPropertyInclusion(inclusion -> inclusion.withValueInclusion(JsonInclude.Include.NON_NULL))
+        .build();
   }
 
   /**
